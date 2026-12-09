@@ -1,0 +1,38 @@
+category,tool_type,available
+electrical,Clamp Meter,4
+electrical,Digital Multimeter CAT III,3
+electrical,Insulation Resistance Tester,1
+electrical,Wire Stripper / Crimper,5
+hand,Claw Hammer 16 oz,8
+hand,Combination Wrench Set Metric,5
+hand,Combination Wrench Set SAE,5
+hand,Pipe Wrench 18 in,3
+hand,Screwdriver Set 10-pc,7
+hand,Socket Set 3/8 in Drive,4
+lifting,Chain Hoist 1 Ton,3
+lifting,Hydraulic Jack 10 Ton,2
+lifting,Hydraulic Shop Press 20 Ton,1
+measuring,Digital Caliper 6 in,4
+measuring,Outside Micrometer 0-1 in,1
+measuring,Pressure Gauge 0-300 psi,1
+measuring,Rotary Laser Level,2
+measuring,Thermal Imaging Camera,1
+measuring,Torque Wrench 1/2 in 50-250 ft-lb,4
+measuring,Torque Wrench 3/8 in 10-100 ft-lb,5
+pneumatic,Air Impact Wrench 1/2 in,4
+pneumatic,Pneumatic Framing Nailer,3
+power,Angle Grinder 4-1/2 in,4
+power,Chainsaw 18 in,2
+power,Circular Saw 7-1/4 in,4
+power,Cordless Drill 20V,8
+power,Cut-off Saw 14 in,2
+power,Hammer Drill,4
+power,Impact Driver 20V,8
+power,Powder-Actuated Nailer,3
+power,Reciprocating Saw,3
+safety,4-Gas Detector,3
+safety,Full-Body Harness,4
+safety,Half-Face Respirator,8
+welding,MIG Welder 180A,2
+welding,Oxy-Acetylene Torch Kit,2
+welding,Stick Welder 225A,2

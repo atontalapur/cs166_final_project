@@ -1,0 +1,105 @@
+NOTICE:  database "toolcrib_test" does not exist, skipping
+ok    Q1 first row Castillo T-00054 22 days
+ok    Q2 first row checkout 3029
+ok    Q3 first row Okafor 43
+ok    Q4 Oct 2026 first row Cordless Drill 50
+ok    Q5 job 25 first row Fatima Duarte
+ok    Q6 first row T-00085
+ok    Q7 first row T-00115
+ok    Q8 first row Clamp Meter 4
+      Q1-Q8 rows: 17, 6, 35, 11, 5, 12, 10, 37
+ok    R3 technician cannot issue  -> Only an active attendant or supervisor can issue tools.
+ok    R3 no self-issue  -> You cannot issue a tool to yourself. Ask another attendant or supervisor.
+ok    R2 inactive borrower  -> Victor Nguyen is not an active employee.
+ok    R4 tool already out  -> Cordless Drill 20V T-00054 is already out to Sofia Castillo (due 2026-10-30).
+ok    R1 tool in repair  -> Cordless Drill 20V T-00048 is in_repair, not in service.
+ok    R1 retired tool  -> Claw Hammer 16 oz T-00003 is retired, not in service.
+ok    R10 out of calibration  -> Rotary Laser Level T-00115 is out of calibration (was due 2026-01-06).
+ok    R2/9 missing certification  -> Tessa Zamora does not hold a current certification for Angle Grinder 4-1/2 in T-00078. Missing: Abrasive Wheel Safety
+ok    R14 due before out  -> The due date cannot be before the out date (2026-11-18).
+ok    R5 not assigned to job  -> Carlos Lopez is not assigned to job Line 3 conveyor rebuild.
+ok    R5 cancelled job  -> Job Press brake overhaul is cancelled.
+ok    R5 out date outside job dates  -> Job Line 3 conveyor rebuild runs 2026-11-14 to 2026-12-01, which does not include 2026-12-05.
+ok    unknown asset tag  -> No tool has asset tag T-99999.
+ok    whyCannotIssue explains without writing
+ok    openJobsFor(14) offers job 26
+ok    openJobsFor(23) does not offer job 26
+ok    issue T-00001 to emp 14 for job 26
+ok    new checkout id is 3233
+ok    R4 second issue of same tool  -> Claw Hammer 16 oz T-00001 is already out to Tessa Zamora (due 2026-11-25).
+ok    R8 cannot retire a tool that is out  -> T-00001 is checked out. It must be returned before it can be set to retired.
+ok    R13 cannot deactivate emp with tools out  -> This employee still has 1 tool(s) out. They must be returned first.
+ok    R14 return before out date  -> The return date cannot be before the out date (2026-11-18).
+      T-00001 returned damaged and was sent to repair.
+ok    return damaged
+ok    R7 damaged return -> in_repair + damaged
+ok    R6 return recorded once  -> Checkout 3233 was already returned on 2026-11-18.
+ok    R7 damaged tool cannot go in service  -> A damaged tool cannot be in service. Repair it and set its condition first.
+ok    R1 issue a tool in repair  -> Claw Hammer 16 oz T-00001 is in_repair, not in service.
+ok    R11 non-maintenance cannot log  -> Only an active maintenance technician can log maintenance.
+ok    R11 date before purchase  -> The service date cannot be before the purchase date (2017-02-17).
+ok    R14 negative cost  -> Cost cannot be negative.
+ok    notes too long  -> Notes can be at most 60 characters.
+ok    status change by non-maintenance  -> Only an active maintenance technician can change a tool's status.
+ok    log repair
+ok    back in service as good
+ok    R8 retired stays retired  -> T-00003 is retired and stays retired.
+ok    log passed calibration on T-00115
+ok    Q7 shrinks after calibration
+ok    T-00115 is no longer refused for calibration
+ok    job needs a name  -> The job needs a name.
+ok    job end before start  -> The end date cannot be before the start date.
+ok    job first person inactive  -> The first person on the job must be an active employee.
+ok    create job with first assignment
+ok    R12 new job has 1 assignment
+ok    R12 cannot remove last person  -> Every job needs at least one assigned employee.
+ok    R14 quantity >= 1  -> Quantity must be at least 1.
+ok    add tool need
+ok    update tool need
+ok    assign second person
+ok    assign twice  -> That employee is already assigned to this job.
+ok    unassign second person
+ok    bad job status  -> Status must be one of planned, active, completed, cancelled.
+ok    deactivate and reactivate an employee with nothing out
+ok    record new certification
+ok    older certification date rejected  -> This employee already earned it on 2026-11-18. Only a later date can replace it.
+ok    emp 14 can now take an angle grinder
+ok    C01 one open checkout per tool (0 rows)
+ok    C02 open checkouts are in service (0 rows)
+ok    C07 nobody issued to themselves (0 rows)
+ok    C09 return date + condition together (0 rows)
+ok    C11 no damaged tool in service (0 rows)
+ok    C12 maintenance by maintenance techs (0 rows)
+ok    C14 every job has someone (0 rows)
+ok    C15 no inactive employee has a tool out (0 rows)
+ok    search 'grinder' finds at least 6
+ok    available-only filter excludes out tools
+ok    tool details mention Abrasive Wheel cert
+T-00080  Angle Grinder 4-1/2 in  (power)
+
+Serial no:      PO643543
+Condition:      good
+Status:         in_service
+Location:       Main Crib E-3
+Supplier:       -
+Purchased:      2019-07-14  ($239.84)
+
+REQUIRED CERTIFICATIONS
+  • Abrasive Wheel Safety (valid 365 days)
+
+CURRENT CHECKOUT
+  • #3208  Fatima Duarte, out 2026-11-17, due 2026-11-20
+
+LAST 10 CHECKOUTS
+  • 2026-11-17 to (out)  Fatima Duarte
+  • 2026-11-05 to 2026-11-07  Ethan Chen  returned good
+  • 2026-10-15 to 2026-10-15  Priya Walsh  returned good
+  • 2026-09-09 to 2026-09-09  Grace Ellis  returned good
+  • 2026-07-22 to 2026-07-22  Priya Walsh  returned good
+
+MAINTENANCE HISTORY
+  (No records)
+
+ok    other lists run
+
+75 passed, 0 failed

@@ -1,0 +1,175 @@
+Tool Crib queries as of 2026-11-18 (Q4 month starting 2026-10-01, Q5 job 25)
+
+Q1. Who has which tools out right now, and for how long?
+           last_name            |           first_name           | asset_tag |                   tool                   |  out_date  | days_out 
+--------------------------------+--------------------------------+-----------+------------------------------------------+------------+----------
+ Castillo                       | Sofia                          | T-00054   | Cordless Drill 20V                       | 2026-10-27 |       22
+ Farouk                         | Jamal                          | T-00029   | Socket Set 3/8 in Drive                  | 2026-11-12 |        6
+ Lopez                          | Carlos                         | T-00004   | Claw Hammer 16 oz                        | 2026-11-16 |        2
+ Young                          | Hannah                         | T-00153   | Full-Body Harness                        | 2026-11-17 |        1
+ Walsh                          | Samuel                         | T-00015   | Screwdriver Set 10-pc                    | 2026-11-17 |        1
+ Chen                           | Ethan                          | T-00077   | Angle Grinder 4-1/2 in                   | 2026-11-17 |        1
+ Duarte                         | Fatima                         | T-00080   | Angle Grinder 4-1/2 in                   | 2026-11-17 |        1
+ Lopez                          | Carlos                         | T-00032   | Socket Set 3/8 in Drive                  | 2026-11-17 |        1
+ Duarte                         | Priya                          | T-00122   | Digital Multimeter CAT III               | 2026-11-18 |        0
+ Hayes                          | Mei                            | T-00060   | Hammer Drill                             | 2026-11-18 |        0
+ Duarte                         | Fatima                         | T-00123   | Digital Multimeter CAT III               | 2026-11-18 |        0
+ Okafor                         | Chloe                          | T-00134   | Wire Stripper / Crimper                  | 2026-11-18 |        0
+ Zamora                         | Tessa                          | T-00119   | Pressure Gauge 0-300 psi                 | 2026-11-18 |        0
+ Okafor                         | Chloe                          | T-00038   | Pipe Wrench 18 in                        | 2026-11-18 |        0
+ Evans                          | Mei                            | T-00039   | Bolt Cutter 24 in                        | 2026-11-18 |        0
+ Evans                          | Mei                            | T-00040   | Bolt Cutter 24 in                        | 2026-11-18 |        0
+ Iyer                           | Amara                          | T-00053   | Cordless Drill 20V                       | 2026-11-18 |        0
+(17 rows)
+
+Q2. Which checkouts are overdue?
+ checkout_id | asset_tag |                   tool                   |           last_name            |           first_name           |    phone     |  due_date  | days_late 
+-------------+-----------+------------------------------------------+--------------------------------+--------------------------------+--------------+------------+-----------
+        3029 | T-00054   | Cordless Drill 20V                       | Castillo                       | Sofia                          | 951-555-2460 | 2026-10-30 |        19
+        3175 | T-00029   | Socket Set 3/8 in Drive                  | Farouk                         | Jamal                          | 951-555-1074 | 2026-11-12 |         6
+        3205 | T-00004   | Claw Hammer 16 oz                        | Lopez                          | Carlos                         | 951-555-6724 | 2026-11-16 |         2
+        3216 | T-00015   | Screwdriver Set 10-pc                    | Walsh                          | Samuel                         | 951-555-3331 | 2026-11-17 |         1
+        3213 | T-00077   | Angle Grinder 4-1/2 in                   | Chen                           | Ethan                          | 951-555-4247 | 2026-11-17 |         1
+        3211 | T-00153   | Full-Body Harness                        | Young                          | Hannah                         | 951-555-1026 | 2026-11-17 |         1
+(6 rows)
+
+Q3. How many checkouts did each employee make in the last 90 days?
+ emp_id |           last_name            |           first_name           | checkouts 
+--------+--------------------------------+--------------------------------+-----------
+     27 | Okafor                         | Chloe                          |        43
+     20 | Zamora                         | Amara                          |        42
+     29 | Duarte                         | Luis                           |        40
+     24 | Evans                          | Mei                            |        40
+     28 | Duarte                         | Priya                          |        39
+     22 | Duarte                         | Fatima                         |        35
+     34 | Hayes                          | Mei                            |        35
+     36 | Iyer                           | Amara                          |        35
+     30 | Kim                            | Andre                          |        35
+     32 | Dominguez                      | Fatima                         |        34
+     31 | Patel                          | Isabel                         |        33
+     37 | Underwood                      | Hannah                         |        33
+     23 | Lopez                          | Carlos                         |        31
+     35 | Zamora                         | Ethan                          |        31
+     39 | Castillo                       | Sofia                          |        30
+     26 | Underwood                      | Owen                           |        30
+     19 | Chen                           | Ethan                          |        29
+     38 | Dominguez                      | Kevin                          |        29
+     18 | Young                          | Paula                          |        29
+     33 | Walsh                          | Priya                          |        28
+     25 | Lam                            | James                          |        26
+     13 | Xu                             | Victor                         |        24
+     21 | Ellis                          | Grace                          |        23
+     17 | Walsh                          | Samuel                         |        23
+     14 | Zamora                         | Tessa                          |        22
+     40 | Xu                             | Rosa                           |        21
+      5 | Young                          | Hannah                         |        10
+     12 | Farouk                         | Jamal                          |         6
+      7 | Hayes                          | Paula                          |         6
+      8 | Ramirez                        | Amara                          |         4
+     11 | Torres                         | Grace                          |         4
+      9 | Patel                          | Grace                          |         2
+     10 | Quinn                          | Luis                           |         2
+      6 | Ramirez                        | Grace                          |         2
+     16 | Hughes                         | Yuki                           |         1
+(35 rows)
+
+Q4. What are the 10 most borrowed tool types in a given month? (ties at 10th place are kept)
+                tool_type                 | times_borrowed 
+------------------------------------------+----------------
+ Cordless Drill 20V                       |             50
+ Impact Driver 20V                        |             35
+ Hammer Drill                             |             32
+ Claw Hammer 16 oz                        |             20
+ Screwdriver Set 10-pc                    |             16
+ Socket Set 3/8 in Drive                  |             16
+ Combination Wrench Set SAE               |             15
+ Half-Face Respirator                     |             15
+ Combination Wrench Set Metric            |             12
+ Air Impact Wrench 1/2 in                 |             11
+ Digital Caliper 6 in                     |             11
+(11 rows)
+
+Q5. Which active employees are certified for every tool type a given job needs?
+ emp_id |           last_name            |           first_name           |     role     
+--------+--------------------------------+--------------------------------+--------------
+     22 | Duarte                         | Fatima                         | technician  
+     28 | Duarte                         | Priya                          | technician  
+     21 | Ellis                          | Grace                          | technician  
+     24 | Evans                          | Mei                            | technician  
+     23 | Lopez                          | Carlos                         | technician  
+(5 rows)
+
+Q6. Which in-service tools has nobody borrowed in the last 180 days?
+ asset_tag |                   tool                   |         area         | shelf | bin  
+-----------+------------------------------------------+----------------------+-------+------
+ T-00085   | Chainsaw 18 in                           | Main Crib            | F     | 2   
+ T-00087   | Powder-Actuated Nailer                   | Main Crib            | A     | 1   
+ T-00089   | Powder-Actuated Nailer                   | Main Crib            | A     | 3   
+ T-00113   | Outside Micrometer 0-1 in                | Calibration Lab      | C2    | 2   
+ T-00115   | Rotary Laser Level                       | Calibration Lab      | C3    | 1   
+ T-00132   | Insulation Resistance Tester             | Electrical Cage      | E2    | 2   
+ T-00139   | MIG Welder 180A                          | Welding Bay          | W1    | 1   
+ T-00140   | MIG Welder 180A                          | Welding Bay          | W1    | 2   
+ T-00141   | Stick Welder 225A                        | Welding Bay          | W1    | 1   
+ T-00149   | Hydraulic Jack 10 Ton                    | Yard Shed            | Y1    | 2   
+ T-00151   | Hydraulic Shop Press 20 Ton              | Yard Shed            | Y1    | 1   
+ T-00169   | Thermal Imaging Camera                   | Calibration Lab      | C3    | 1   
+(12 rows)
+
+Q7. Which tools are overdue for calibration or due within 30 days?
+ asset_tag |                   tool                   | last_calibrated | calibration_due | days_left 
+-----------+------------------------------------------+-----------------+-----------------+-----------
+ T-00115   | Rotary Laser Level                       | 2025-01-06      | 2026-01-06      |      -316
+ T-00149   | Hydraulic Jack 10 Ton                    | 2025-05-05      | 2026-05-05      |      -197
+ T-00113   | Outside Micrometer 0-1 in                | 2025-11-10      | 2026-05-09      |      -193
+ T-00114   | Outside Micrometer 0-1 in                | 2025-12-26      | 2026-06-24      |      -147
+ T-00132   | Insulation Resistance Tester             | 2025-08-03      | 2026-08-03      |      -107
+ T-00120   | Pressure Gauge 0-300 psi                 | 2025-08-05      | 2026-08-05      |      -105
+ T-00125   | Digital Multimeter CAT III               | 2025-09-10      | 2026-09-10      |       -69
+ T-00130   | Clamp Meter                              | 2025-12-06      | 2026-12-06      |        18
+ T-00160   | 4-Gas Detector                           | 2026-06-10      | 2026-12-07      |        19
+ T-00101   | Torque Wrench 3/8 in 10-100 ft-lb        | 2025-12-17      | 2026-12-17      |        29
+(10 rows)
+
+Q8. Which tool types can be issued right now, and how many of each?
+   category   |                tool_type                 | available 
+--------------+------------------------------------------+-----------
+ electrical   | Clamp Meter                              |         4
+ electrical   | Digital Multimeter CAT III               |         3
+ electrical   | Insulation Resistance Tester             |         1
+ electrical   | Wire Stripper / Crimper                  |         5
+ hand         | Claw Hammer 16 oz                        |         8
+ hand         | Combination Wrench Set Metric            |         5
+ hand         | Combination Wrench Set SAE               |         5
+ hand         | Pipe Wrench 18 in                        |         3
+ hand         | Screwdriver Set 10-pc                    |         7
+ hand         | Socket Set 3/8 in Drive                  |         4
+ lifting      | Chain Hoist 1 Ton                        |         3
+ lifting      | Hydraulic Jack 10 Ton                    |         2
+ lifting      | Hydraulic Shop Press 20 Ton              |         1
+ measuring    | Digital Caliper 6 in                     |         4
+ measuring    | Outside Micrometer 0-1 in                |         1
+ measuring    | Pressure Gauge 0-300 psi                 |         1
+ measuring    | Rotary Laser Level                       |         2
+ measuring    | Thermal Imaging Camera                   |         1
+ measuring    | Torque Wrench 1/2 in 50-250 ft-lb        |         4
+ measuring    | Torque Wrench 3/8 in 10-100 ft-lb        |         5
+ pneumatic    | Air Impact Wrench 1/2 in                 |         4
+ pneumatic    | Pneumatic Framing Nailer                 |         3
+ power        | Angle Grinder 4-1/2 in                   |         4
+ power        | Chainsaw 18 in                           |         2
+ power        | Circular Saw 7-1/4 in                    |         4
+ power        | Cordless Drill 20V                       |         8
+ power        | Cut-off Saw 14 in                        |         2
+ power        | Hammer Drill                             |         4
+ power        | Impact Driver 20V                        |         8
+ power        | Powder-Actuated Nailer                   |         3
+ power        | Reciprocating Saw                        |         3
+ safety       | 4-Gas Detector                           |         3
+ safety       | Full-Body Harness                        |         4
+ safety       | Half-Face Respirator                     |         8
+ welding      | MIG Welder 180A                          |         2
+ welding      | Oxy-Acetylene Torch Kit                  |         2
+ welding      | Stick Welder 225A                        |         2
+(37 rows)
+

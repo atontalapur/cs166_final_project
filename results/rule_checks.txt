@@ -1,0 +1,24 @@
+ check_id | rule  |                                          what_it_checks                                          | rows_breaking_rule | result 
+----------+-------+--------------------------------------------------------------------------------------------------+--------------------+--------
+ C01      | 4     | No tool has more than one open checkout                                                          |                  0 | PASS
+ C02      | 1     | No open checkout is for a tool that is not in service                                            |                  0 | PASS
+ C03      | 1, 10 | Every checkout of a calibrated tool was inside its calibration window                            |                  0 | PASS
+ C04      | 2, 9  | Every borrower held a current certification for each one the tool type requires                  |                  0 | PASS
+ C05      | 2     | No checkout is dated before the borrower was hired                                               |                  0 | PASS
+ C06      | 3     | Every issuer is an attendant or supervisor                                                       |                  0 | PASS
+ C07      | 3     | Nobody issued a tool to themselves                                                               |                  0 | PASS
+ C08      | 5     | Every job checkout is for a job that is not cancelled, inside its dates, by an assigned borrower |                  0 | PASS
+ C09      | 6     | return_date and return_condition are both set or both empty                                      |                  0 | PASS
+ C10      | 14    | No due date or return date is before the out date                                                |                  0 | PASS
+ C11      | 7     | No damaged tool is in service                                                                    |                  0 | PASS
+ C12      | 11    | All maintenance was logged by a maintenance technician                                           |                  0 | PASS
+ C13      | 11    | No maintenance is dated before the tool was bought                                               |                  0 | PASS
+ C14      | 12    | Every job has at least one assigned employee                                                     |                  0 | PASS
+ C15      | 13    | No inactive employee still has a tool out                                                        |                  0 | PASS
+ C16      | 14    | No negative costs, days or quantities                                                            |                  0 | PASS
+ C17      | 14    | No job needs a quantity below 1                                                                  |                  0 | PASS
+ C18      | -     | Every employee role, is_active, return condition and passed flag is an allowed value             |                  0 | PASS
+ C19      | -     | Every tool item status and condition is an allowed value                                         |                  0 | PASS
+ C20      | -     | Every job status and maintenance kind is an allowed value                                        |                  0 | PASS
+(20 rows)
+
