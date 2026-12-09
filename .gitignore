@@ -1,0 +1,4 @@
+out/
+out-tests/
+*.class
+.DS_Store
