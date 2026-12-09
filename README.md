@@ -128,3 +128,6 @@ Neither change alters the results on the sample data.
 7. **Switch user** to **Patel, Grace (maintenance)**. Log a passed repair on `T-00001`. Try putting it in service as *damaged*, which is refused, then as *good*, which goes through.
 8. **Switch user** to a technician. They see only Find tools and My tools.
 9. Close the app and run `scripts/run_checks.sh`. All 20 checks still pass after the demo.
+Student 1 - Advaith Tontalapur | atont002 
+
+Student 2 - Satya Prakash Kothamasu | skoth017
