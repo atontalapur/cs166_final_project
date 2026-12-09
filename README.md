@@ -33,7 +33,7 @@ You need PostgreSQL (with `psql`, `createdb` and `dropdb` on your PATH) and Java
 
 macOS / Linux:
 ```
-cd toolcrib-phase2
+cd cs166_final_project
 export PGUSER=postgres PGPASSWORD=yourpassword   # skip if your local setup needs none
 scripts/setup_db.sh
 scripts/run.sh
@@ -41,7 +41,7 @@ scripts/run.sh
 
 Windows (Command Prompt):
 ```
-cd toolcrib-phase2
+cd cs166_final_project
 set PGUSER=postgres
 set PGPASSWORD=yourpassword
 scripts\setup_db.bat
