@@ -25,6 +25,7 @@ A Java Swing + JDBC app for the Phase 1 tool crib database. It enforces business
 |   |-- run_checks.sh         run C01-C20 in psql
 |   |-- run_tests.sh          run the 98 automated tests on a scratch copy of the database
 |   |-- run_perf.sh           time Q1-Q8 and A1-A7 with EXPLAIN ANALYZE, without and with the indexes
+|   |-- demo_indexes.sh       the same comparison for a few queries, live, in about 10 seconds
 |   `-- export_results.sh     regenerate everything in results/ except perf/
 |-- tests/RuleTests.java      the automated tests
 |-- docs/
@@ -192,6 +193,20 @@ Where the indexes don't help:
 - The first version indexed `checkout(asset_tag, out_date)`. The planner then used it for Q6 with one probe per tool, and Q6 got 1.8x slower (64 vs 35 ms). Indexing `asset_tag` alone fixed that.
 
 The cost: on the 100x data the seven indexes take about 15 MB, and every new checkout also updates five more indexes on `checkout`. Screens load far more often than tools are issued, so the trade is worth it.
+
+To show the difference live, run `scripts/demo_indexes.sh`. The first run builds a 100x database, `toolcrib_x100`, and keeps it. Each run drops the indexes inside a transaction that it rolls back, times A1, Q1 and Q8 without and with them (median of 3), and names the indexes each plan used:
+
+```
+A1. Issue / Return, rule 4: is this tool already out? (checkIssue)
+  without indexes       12.31 ms
+  with indexes           0.03 ms   474x faster, using checkout_open_idx
+...
+Q8. Which tool types can be issued right now, and how many of each?
+  without indexes     3381.74 ms
+  with indexes          25.12 ms   135x faster, using checkout_open_idx, maintenance_tag_kind_date_idx
+```
+
+`scripts/demo_indexes.sh Q3 Q5` times other queries instead, and `--clean` drops the database.
 
 ## Team
 
