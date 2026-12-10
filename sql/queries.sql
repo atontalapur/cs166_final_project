@@ -28,7 +28,7 @@ WHERE C.borrower_id = E.emp_id
   AND C.asset_tag = I.asset_tag
   AND I.type_id = T.type_id
   AND C.return_date IS NULL
-ORDER BY C.out_date;
+ORDER BY C.out_date, C.checkout_id;
 
 \echo 'Q2. Which checkouts are overdue?'
 SELECT C.checkout_id, C.asset_tag, T.name AS tool, E.last_name, E.first_name,
@@ -39,7 +39,7 @@ WHERE C.borrower_id = E.emp_id
   AND I.type_id = T.type_id
   AND C.return_date IS NULL
   AND C.due_date < :'today'::date
-ORDER BY C.due_date;
+ORDER BY C.due_date, C.checkout_id;
 
 \echo 'Q3. How many checkouts did each employee make in the last 90 days?'
 SELECT E.emp_id, E.last_name, E.first_name, COUNT(*) AS checkouts
@@ -47,7 +47,7 @@ FROM checkout C, employee E
 WHERE C.borrower_id = E.emp_id
   AND C.out_date BETWEEN :'today'::date - 90 AND :'today'::date
 GROUP BY E.emp_id, E.last_name, E.first_name
-ORDER BY checkouts DESC, E.last_name;
+ORDER BY checkouts DESC, E.last_name, E.first_name, E.emp_id;
 
 \echo 'Q4. What are the 10 most borrowed tool types in a given month? (ties at 10th place are kept)'
 SELECT X.tool_type, X.times_borrowed
@@ -115,7 +115,7 @@ WHERE T.calibration_interval_days IS NOT NULL
 GROUP BY I.asset_tag, T.name, T.calibration_interval_days
 HAVING MAX(M.service_date) IS NULL
     OR MAX(M.service_date) + T.calibration_interval_days <= :'today'::date + 30
-ORDER BY calibration_due NULLS FIRST;
+ORDER BY calibration_due NULLS FIRST, I.asset_tag;
 
 \echo 'Q8. Which tool types can be issued right now, and how many of each?'
 SELECT T.category, T.name AS tool_type, COUNT(*) AS available

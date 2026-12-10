@@ -853,7 +853,7 @@ public class CribService implements AutoCloseable {
             "SELECT E.last_name, E.first_name, C.asset_tag, T.name AS tool, C.out_date, ? - C.out_date AS days_out " +
             "FROM checkout C, employee E, tool_item I, tool_type T " +
             "WHERE C.borrower_id = E.emp_id AND C.asset_tag = I.asset_tag AND I.type_id = T.type_id " +
-            "  AND C.return_date IS NULL ORDER BY C.out_date", today);
+            "  AND C.return_date IS NULL ORDER BY C.out_date, C.checkout_id", today);
     }
 
     /** Q2. Which checkouts are overdue? */
@@ -863,7 +863,7 @@ public class CribService implements AutoCloseable {
             "  ? - C.due_date " +
             "FROM checkout C, employee E, tool_item I, tool_type T " +
             "WHERE C.borrower_id = E.emp_id AND C.asset_tag = I.asset_tag AND I.type_id = T.type_id " +
-            "  AND C.return_date IS NULL AND C.due_date < ? ORDER BY C.due_date", today, today);
+            "  AND C.return_date IS NULL AND C.due_date < ? ORDER BY C.due_date, C.checkout_id", today, today);
     }
 
     /** Q3. How many checkouts did each employee make in the last 90 days? */
@@ -871,7 +871,7 @@ public class CribService implements AutoCloseable {
         return table(new String[]{"Emp", "Last name", "First name", "Checkouts"},
             "SELECT E.emp_id, E.last_name, E.first_name, COUNT(*) AS checkouts " +
             "FROM checkout C, employee E WHERE C.borrower_id = E.emp_id AND C.out_date BETWEEN ? AND ? " +
-            "GROUP BY E.emp_id, E.last_name, E.first_name ORDER BY checkouts DESC, E.last_name",
+            "GROUP BY E.emp_id, E.last_name, E.first_name ORDER BY checkouts DESC, E.last_name, E.first_name, E.emp_id",
             today.minusDays(90), today);
     }
 
@@ -928,7 +928,7 @@ public class CribService implements AutoCloseable {
             "WHERE T.calibration_interval_days IS NOT NULL AND I.status <> 'retired' " +
             "GROUP BY I.asset_tag, T.name, T.calibration_interval_days " +
             "HAVING MAX(M.service_date) IS NULL OR MAX(M.service_date) + T.calibration_interval_days <= ? " +
-            "ORDER BY calibration_due NULLS FIRST", today, today, today.plusDays(30));
+            "ORDER BY calibration_due NULLS FIRST, I.asset_tag", today, today, today.plusDays(30));
     }
 
     /** Q8. Which tool types can be issued right now, and how many of each? */
