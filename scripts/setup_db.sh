@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Creates (or resets) the toolcrib database: drops it, loads schema.sql and data.sql,
-# prints the row counts, and runs the 20 business rule checks.
+# Creates (or resets) the toolcrib database: drops it, loads schema.sql, data.sql and
+# indexes.sql, prints the row counts, and runs the 20 business rule checks.
 #
 # Uses the standard psql settings from the environment: PGHOST, PGPORT, PGUSER, PGPASSWORD.
 # DB_NAME picks the database name (default: toolcrib).
@@ -15,6 +15,7 @@ dropdb --if-exists "$DB_NAME"
 createdb "$DB_NAME"
 psql -q -v ON_ERROR_STOP=1 -d "$DB_NAME" -f sql/schema.sql
 psql -q -v ON_ERROR_STOP=1 -d "$DB_NAME" -f sql/data.sql > /dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB_NAME" -f sql/indexes.sql
 
 echo "Rows loaded:"
 psql -d "$DB_NAME" -c "

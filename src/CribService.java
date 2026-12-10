@@ -21,6 +21,7 @@ public class CribService implements AutoCloseable {
     public static final String[] ROLES = {"attendant", "technician", "supervisor", "maintenance"};
     public static final String[] CONDITIONS = {"new", "good", "worn", "damaged"};
     public static final String[] RETURN_CONDITIONS = {"good", "worn", "damaged"};
+    public static final String[] NEW_TOOL_CONDITIONS = {"new", "good", "worn"};
     public static final String[] TOOL_STATUSES = {"in_service", "in_repair", "retired"};
     public static final String[] JOB_STATUSES = {"planned", "active", "completed", "cancelled"};
     public static final String[] MAINT_KINDS = {"repair", "inspection", "calibration"};
@@ -142,6 +143,24 @@ public class CribService implements AutoCloseable {
         return ((Number) r[0]).intValue();
     }
 
+    /**
+     * Runs a DELETE inside a transaction and returns true. If a foreign key still points at the
+     * row, PostgreSQL refuses the delete (SQLState 23503, foreign_key_violation); this rolls back
+     * to a savepoint so the transaction stays usable, and returns false.
+     */
+    private boolean deleteUnlessReferenced(String sql, Object... params) throws SQLException {
+        Savepoint sp = db.setSavepoint();
+        try {
+            update(sql, params);
+            db.releaseSavepoint(sp);
+            return true;
+        } catch (SQLException e) {
+            if (!"23503".equals(e.getSQLState())) throw e;
+            db.rollback(sp);
+            return false;
+        }
+    }
+
     private static void require(boolean ok, String message) throws RuleException {
         if (!ok) throw new RuleException(message);
     }
@@ -195,6 +214,15 @@ public class CribService implements AutoCloseable {
 
     public List<Option> certifications() throws SQLException {
         return options("SELECT cert_id, TRIM(name) FROM certification ORDER BY name");
+    }
+
+    public List<Option> locations() throws SQLException {
+        return options("SELECT location_id, TRIM(area) || ' ' || TRIM(shelf) || '-' || TRIM(bin) " +
+                       "FROM location ORDER BY area, shelf, bin");
+    }
+
+    public List<Option> suppliers() throws SQLException {
+        return options("SELECT supplier_id, TRIM(name) FROM supplier ORDER BY name");
     }
 
     /** Rule 5: only jobs that are not cancelled, open on that date, and that the borrower is assigned to. */
@@ -531,6 +559,71 @@ public class CribService implements AutoCloseable {
         });
     }
 
+    /** Suggests the next free asset tag: one more than the highest T-nnnnn in use. */
+    public String nextAssetTag() throws SQLException {
+        Object[] r = one("SELECT COALESCE(MAX(SUBSTR(asset_tag, 3)::int), 0) + 1 FROM tool_item WHERE asset_tag ~ '^T-[0-9]{5}$'");
+        return String.format("T-%05d", ((Number) r[0]).intValue());
+    }
+
+    /**
+     * Adds a tool to the crib, in service. asset_tag is the primary key and (type_id, serial_no)
+     * is UNIQUE, so both are checked first to give a clear message instead of a database error.
+     */
+    public void createTool(String assetTag, int typeId, int locationId, Integer supplierId, String serialNo,
+                           LocalDate purchaseDate, Double purchaseCost, String condition, LocalDate today)
+            throws SQLException, RuleException {
+        String tag = assetTag == null ? "" : assetTag.trim().toUpperCase();
+        String serial = emptyToNull(serialNo);
+        require(tag.matches("T-\\d{5}"), "The asset tag must be T- followed by 5 digits, like T-00170.");
+        checkLength("Serial no", serial, 12);
+        require(purchaseDate == null || !purchaseDate.isAfter(today),
+            "The purchase date cannot be after today (" + today + ").");
+        require(purchaseCost == null || purchaseCost >= 0, "Cost cannot be negative.");
+        checkAllowed("Condition of a new tool", condition, NEW_TOOL_CONDITIONS);
+        transaction(() -> {
+            require(!exists("SELECT 1 FROM tool_item WHERE asset_tag = ?", tag), "Asset tag " + tag + " is already used.");
+            require(exists("SELECT 1 FROM tool_type WHERE type_id = ?", typeId), "Tool type " + typeId + " not found.");
+            require(exists("SELECT 1 FROM location WHERE location_id = ?", locationId), "Location " + locationId + " not found.");
+            require(supplierId == null || exists("SELECT 1 FROM supplier WHERE supplier_id = ?", supplierId),
+                "Supplier " + supplierId + " not found.");
+            require(serial == null || !exists("SELECT 1 FROM tool_item WHERE type_id = ? AND serial_no = ?", typeId, serial),
+                "Another tool of this type already has serial number " + serial + ".");
+            try (PreparedStatement ps = db.prepareStatement(
+                    "INSERT INTO tool_item (asset_tag, type_id, location_id, supplier_id, serial_no, " +
+                    "purchase_date, purchase_cost, condition, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'in_service')")) {
+                ps.setString(1, tag);
+                ps.setInt(2, typeId);
+                ps.setInt(3, locationId);
+                if (supplierId == null) ps.setNull(4, Types.INTEGER); else ps.setInt(4, supplierId);
+                ps.setString(5, serial);
+                if (purchaseDate == null) ps.setNull(6, Types.DATE); else ps.setDate(6, Date.valueOf(purchaseDate));
+                if (purchaseCost == null) ps.setNull(7, Types.REAL); else ps.setFloat(7, purchaseCost.floatValue());
+                ps.setString(8, condition);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Deletes a tool entered by mistake. checkout and maintenance_record reference tool_item with
+     * no ON DELETE action, so PostgreSQL itself refuses to delete a tool with any history. Such a
+     * tool is retired instead, and rule 8 keeps it retired.
+     */
+    public void deleteTool(String assetTag) throws SQLException, RuleException {
+        String tag = assetTag.trim().toUpperCase();
+        transaction(() -> {
+            require(exists("SELECT 1 FROM tool_item WHERE asset_tag = ?", tag), "No tool has asset tag " + tag + ".");
+            if (!deleteUnlessReferenced("DELETE FROM tool_item WHERE asset_tag = ?", tag)) {
+                Object[] n = one("SELECT (SELECT COUNT(*) FROM checkout WHERE asset_tag = ?), " +
+                                 "(SELECT COUNT(*) FROM maintenance_record WHERE asset_tag = ?)", tag, tag);
+                throw new RuleException(tag + " can't be deleted: " + n[0] + " checkout(s) and " + n[1] +
+                    " maintenance record(s) still refer to it.\nTo take it out of use, have maintenance set its status to retired.");
+            }
+            return null;
+        });
+    }
+
     /** Tools in repair, damaged, or due for calibration: the maintenance work list. */
     public Table maintenanceQueue(LocalDate today) throws SQLException {
         return table(new String[]{"Asset tag", "Tool", "Condition", "Status", "Reason", "Due"},
@@ -653,6 +746,23 @@ public class CribService implements AutoCloseable {
         update("UPDATE job SET status = ? WHERE job_id = ?", status, jobId);
     }
 
+    /**
+     * Deletes a job. Its assignments and tool needs go with it (ON DELETE CASCADE). checkout
+     * references job with no ON DELETE action, so PostgreSQL refuses if any checkout is charged
+     * to the job. Such a job is cancelled or completed instead.
+     */
+    public void deleteJob(int jobId) throws SQLException, RuleException {
+        transaction(() -> {
+            require(exists("SELECT 1 FROM job WHERE job_id = ?", jobId), "Job " + jobId + " not found.");
+            if (!deleteUnlessReferenced("DELETE FROM job WHERE job_id = ?", jobId)) {
+                Object[] n = one("SELECT COUNT(*) FROM checkout WHERE job_id = ?", jobId);
+                throw new RuleException("Job " + jobId + " can't be deleted: " + n[0] +
+                    " checkout(s) are charged to it.\nSet its status to cancelled or completed instead.");
+            }
+            return null;
+        });
+    }
+
     // ------------------------------------------------------------------
     // Employees and certifications  (rules 9, 13)
     // ------------------------------------------------------------------
@@ -690,6 +800,30 @@ public class CribService implements AutoCloseable {
         });
     }
 
+    /** Adds an active employee. email is UNIQUE, so it is checked first (ignoring case) for a clear message. */
+    public int createEmployee(String firstName, String lastName, String role, String email, String phone,
+                              LocalDate hireDate, LocalDate today) throws SQLException, RuleException {
+        String first = emptyToNull(firstName), last = emptyToNull(lastName), ph = emptyToNull(phone);
+        String mail = emptyToNull(email) == null ? null : email.trim().toLowerCase();
+        require(first != null && last != null, "Enter a first and last name.");
+        checkLength("First name", first, 30);
+        checkLength("Last name", last, 30);
+        checkAllowed("Role", role, ROLES);
+        require(mail != null && mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+            "Enter a valid email address, like name@toolcrib.example.com.");
+        checkLength("Email", mail, 60);
+        checkLength("Phone", ph, 12);
+        require(hireDate != null && !hireDate.isAfter(today), "The hire date cannot be after today (" + today + ").");
+        return transaction(() -> {
+            require(!exists("SELECT 1 FROM employee WHERE LOWER(TRIM(email)) = ?", mail),
+                "An employee with email " + mail + " already exists.");
+            int id = nextId("employee", "emp_id");
+            update("INSERT INTO employee (emp_id, first_name, last_name, role, email, phone, hire_date, is_active) " +
+                   "VALUES (?, ?, ?, ?, ?, ?, ?, 'Y')", id, first, last, role, mail, ph, hireDate);
+            return id;
+        });
+    }
+
     /** Records a certification. Only the latest earned date is kept (assumption 4). */
     public void recordCertification(int empId, int certId, LocalDate earnedOn, LocalDate today)
             throws SQLException, RuleException {
@@ -719,7 +853,7 @@ public class CribService implements AutoCloseable {
             "SELECT E.last_name, E.first_name, C.asset_tag, T.name AS tool, C.out_date, ? - C.out_date AS days_out " +
             "FROM checkout C, employee E, tool_item I, tool_type T " +
             "WHERE C.borrower_id = E.emp_id AND C.asset_tag = I.asset_tag AND I.type_id = T.type_id " +
-            "  AND C.return_date IS NULL ORDER BY C.out_date", today);
+            "  AND C.return_date IS NULL ORDER BY C.out_date, C.checkout_id", today);
     }
 
     /** Q2. Which checkouts are overdue? */
@@ -729,7 +863,7 @@ public class CribService implements AutoCloseable {
             "  ? - C.due_date " +
             "FROM checkout C, employee E, tool_item I, tool_type T " +
             "WHERE C.borrower_id = E.emp_id AND C.asset_tag = I.asset_tag AND I.type_id = T.type_id " +
-            "  AND C.return_date IS NULL AND C.due_date < ? ORDER BY C.due_date", today, today);
+            "  AND C.return_date IS NULL AND C.due_date < ? ORDER BY C.due_date, C.checkout_id", today, today);
     }
 
     /** Q3. How many checkouts did each employee make in the last 90 days? */
@@ -737,7 +871,7 @@ public class CribService implements AutoCloseable {
         return table(new String[]{"Emp", "Last name", "First name", "Checkouts"},
             "SELECT E.emp_id, E.last_name, E.first_name, COUNT(*) AS checkouts " +
             "FROM checkout C, employee E WHERE C.borrower_id = E.emp_id AND C.out_date BETWEEN ? AND ? " +
-            "GROUP BY E.emp_id, E.last_name, E.first_name ORDER BY checkouts DESC, E.last_name",
+            "GROUP BY E.emp_id, E.last_name, E.first_name ORDER BY checkouts DESC, E.last_name, E.first_name, E.emp_id",
             today.minusDays(90), today);
     }
 
@@ -794,7 +928,7 @@ public class CribService implements AutoCloseable {
             "WHERE T.calibration_interval_days IS NOT NULL AND I.status <> 'retired' " +
             "GROUP BY I.asset_tag, T.name, T.calibration_interval_days " +
             "HAVING MAX(M.service_date) IS NULL OR MAX(M.service_date) + T.calibration_interval_days <= ? " +
-            "ORDER BY calibration_due NULLS FIRST", today, today, today.plusDays(30));
+            "ORDER BY calibration_due NULLS FIRST, I.asset_tag", today, today, today.plusDays(30));
     }
 
     /** Q8. Which tool types can be issued right now, and how many of each? */

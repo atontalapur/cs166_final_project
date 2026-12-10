@@ -1,0 +1,636 @@
+
+Q1. Who has which tools out right now, and for how long?
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=47.53..47.57 rows=17 width=119) (actual time=0.336..0.340 rows=17 loops=1)
+   Sort Key: c.out_date
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=12
+   ->  Hash Join  (cost=17.78..47.18 rows=17 width=119) (actual time=0.257..0.286 rows=17 loops=1)
+         Hash Cond: (i.type_id = t.type_id)
+         Buffers: shared hit=9
+         ->  Hash Join  (cost=15.93..45.24 rows=17 width=78) (actual time=0.208..0.232 rows=17 loops=1)
+               Hash Cond: (c.asset_tag = i.asset_tag)
+               Buffers: shared hit=8
+               ->  Hash Join  (cost=10.13..39.39 rows=17 width=74) (actual time=0.060..0.078 rows=17 loops=1)
+                     Hash Cond: (c.borrower_id = e.emp_id)
+                     Buffers: shared hit=6
+                     ->  Bitmap Heap Scan on checkout c  (cost=8.23..37.45 rows=17 width=16) (actual time=0.015..0.026 rows=17 loops=1)
+                           Recheck Cond: (return_date IS NULL)
+                           Heap Blocks: exact=4
+                           Buffers: shared hit=5
+                           ->  Bitmap Index Scan on checkout_open_idx  (cost=0.00..8.22 rows=17 width=0) (actual time=0.009..0.009 rows=17 loops=1)
+                                 Buffers: shared hit=1
+                     ->  Hash  (cost=1.40..1.40 rows=40 width=66) (actual time=0.034..0.034 rows=40 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on employee e  (cost=0.00..1.40 rows=40 width=66) (actual time=0.007..0.013 rows=40 loops=1)
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=3.69..3.69 rows=169 width=12) (actual time=0.137..0.137 rows=169 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                     Buffers: shared hit=2
+                     ->  Seq Scan on tool_item i  (cost=0.00..3.69 rows=169 width=12) (actual time=0.005..0.099 rows=169 loops=1)
+                           Buffers: shared hit=2
+         ->  Hash  (cost=1.38..1.38 rows=38 width=45) (actual time=0.039..0.039 rows=38 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 11kB
+               Buffers: shared hit=1
+               ->  Seq Scan on tool_type t  (cost=0.00..1.38 rows=38 width=45) (actual time=0.008..0.015 rows=38 loops=1)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=477
+ Planning Time: 4.212 ms
+ Execution Time: 0.479 ms
+(38 rows)
+
+Q2. Which checkouts are overdue?
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=47.57..47.61 rows=17 width=136) (actual time=0.164..0.167 rows=6 loops=1)
+   Sort Key: c.due_date
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=9
+   ->  Hash Join  (cost=17.78..47.22 rows=17 width=136) (actual time=0.138..0.152 rows=6 loops=1)
+         Hash Cond: (i.type_id = t.type_id)
+         Buffers: shared hit=9
+         ->  Hash Join  (cost=15.93..45.28 rows=17 width=95) (actual time=0.106..0.118 rows=6 loops=1)
+               Hash Cond: (c.asset_tag = i.asset_tag)
+               Buffers: shared hit=8
+               ->  Hash Join  (cost=10.13..39.43 rows=17 width=91) (actual time=0.037..0.046 rows=6 loops=1)
+                     Hash Cond: (c.borrower_id = e.emp_id)
+                     Buffers: shared hit=6
+                     ->  Bitmap Heap Scan on checkout c  (cost=8.23..37.49 rows=17 width=20) (actual time=0.011..0.018 rows=6 loops=1)
+                           Recheck Cond: (return_date IS NULL)
+                           Filter: (due_date < '2026-11-18'::date)
+                           Rows Removed by Filter: 11
+                           Heap Blocks: exact=4
+                           Buffers: shared hit=5
+                           ->  Bitmap Index Scan on checkout_open_idx  (cost=0.00..8.22 rows=17 width=0) (actual time=0.005..0.006 rows=17 loops=1)
+                                 Buffers: shared hit=1
+                     ->  Hash  (cost=1.40..1.40 rows=40 width=79) (actual time=0.020..0.021 rows=40 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on employee e  (cost=0.00..1.40 rows=40 width=79) (actual time=0.003..0.010 rows=40 loops=1)
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=3.69..3.69 rows=169 width=12) (actual time=0.065..0.065 rows=169 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                     Buffers: shared hit=2
+                     ->  Seq Scan on tool_item i  (cost=0.00..3.69 rows=169 width=12) (actual time=0.003..0.029 rows=169 loops=1)
+                           Buffers: shared hit=2
+         ->  Hash  (cost=1.38..1.38 rows=38 width=45) (actual time=0.027..0.027 rows=38 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 11kB
+               Buffers: shared hit=1
+               ->  Seq Scan on tool_type t  (cost=0.00..1.38 rows=38 width=45) (actual time=0.007..0.014 rows=38 loops=1)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=33
+ Planning Time: 0.799 ms
+ Execution Time: 0.212 ms
+(40 rows)
+
+Q3. How many checkouts did each employee make in the last 90 days?
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=49.06..49.16 rows=40 width=74) (actual time=0.830..0.834 rows=35 loops=1)
+   Sort Key: (count(*)) DESC, e.last_name
+   Sort Method: quicksort  Memory: 28kB
+   Buffers: shared hit=22
+   ->  HashAggregate  (cost=47.60..48.00 rows=40 width=74) (actual time=0.766..0.774 rows=35 loops=1)
+         Group Key: e.emp_id
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=16
+         ->  Hash Join  (cost=2.18..43.28 rows=864 width=66) (actual time=0.165..0.552 rows=857 loops=1)
+               Hash Cond: (c.borrower_id = e.emp_id)
+               Buffers: shared hit=16
+               ->  Index Scan using checkout_out_date_idx on checkout c  (cost=0.28..38.86 rows=864 width=4) (actual time=0.013..0.163 rows=857 loops=1)
+                     Index Cond: ((out_date >= '2026-08-20'::date) AND (out_date <= '2026-11-18'::date))
+                     Buffers: shared hit=15
+               ->  Hash  (cost=1.40..1.40 rows=40 width=66) (actual time=0.143..0.143 rows=40 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on employee e  (cost=0.00..1.40 rows=40 width=66) (actual time=0.006..0.013 rows=40 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=26
+ Planning Time: 0.285 ms
+ Execution Time: 0.885 ms
+(23 rows)
+
+Q4. What are the 10 most borrowed tool types in a given month? (ties at 10th place are kept)
+                                                                                  QUERY PLAN                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1141.99..1142.02 rows=13 width=49) (actual time=2.737..2.743 rows=11 loops=1)
+   Sort Key: x.times_borrowed DESC, x.tool_type
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=20
+   ->  Subquery Scan on x  (cost=28.62..1141.75 rows=13 width=49) (actual time=2.567..2.713 rows=11 loops=1)
+         Filter: (10 > (SubPlan 1))
+         Rows Removed by Filter: 15
+         Buffers: shared hit=20
+         ->  HashAggregate  (cost=28.62..29.00 rows=38 width=49) (actual time=2.065..2.072 rows=26 loops=1)
+               Group Key: t.name
+               Batches: 1  Memory Usage: 24kB
+               Buffers: shared hit=10
+               ->  Hash Join  (cost=7.94..27.09 rows=306 width=41) (actual time=0.294..1.946 rows=307 loops=1)
+                     Hash Cond: (i.type_id = t.type_id)
+                     Buffers: shared hit=10
+                     ->  Hash Join  (cost=6.08..24.35 rows=306 width=4) (actual time=0.261..1.834 rows=307 loops=1)
+                           Hash Cond: (c.asset_tag = i.asset_tag)
+                           Buffers: shared hit=9
+                           ->  Index Scan using checkout_out_date_idx on checkout c  (cost=0.28..17.72 rows=306 width=8) (actual time=0.007..0.071 rows=307 loops=1)
+                                 Index Cond: ((out_date >= '2026-10-01'::date) AND (out_date <= '2026-10-31'::date))
+                                 Buffers: shared hit=7
+                           ->  Hash  (cost=3.69..3.69 rows=169 width=12) (actual time=0.240..0.241 rows=169 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                 Buffers: shared hit=2
+                                 ->  Seq Scan on tool_item i  (cost=0.00..3.69 rows=169 width=12) (actual time=0.004..0.033 rows=169 loops=1)
+                                       Buffers: shared hit=2
+                     ->  Hash  (cost=1.38..1.38 rows=38 width=45) (actual time=0.027..0.027 rows=38 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on tool_type t  (cost=0.00..1.38 rows=38 width=45) (actual time=0.007..0.014 rows=38 loops=1)
+                                 Buffers: shared hit=1
+         SubPlan 1
+           ->  Aggregate  (cost=29.26..29.27 rows=1 width=8) (actual time=0.024..0.024 rows=1 loops=26)
+                 Buffers: shared hit=10
+                 ->  HashAggregate  (cost=28.62..29.10 rows=13 width=49) (actual time=0.019..0.022 rows=12 loops=26)
+                       Group Key: t_1.name
+                       Filter: (count(*) > x.times_borrowed)
+                       Batches: 1  Memory Usage: 24kB
+                       Rows Removed by Filter: 14
+                       Buffers: shared hit=10
+                       ->  Hash Join  (cost=7.94..27.09 rows=306 width=41) (actual time=0.163..0.381 rows=307 loops=1)
+                             Hash Cond: (i_1.type_id = t_1.type_id)
+                             Buffers: shared hit=10
+                             ->  Hash Join  (cost=6.08..24.35 rows=306 width=4) (actual time=0.098..0.246 rows=307 loops=1)
+                                   Hash Cond: (c_1.asset_tag = i_1.asset_tag)
+                                   Buffers: shared hit=9
+                                   ->  Index Scan using checkout_out_date_idx on checkout c_1  (cost=0.28..17.72 rows=306 width=8) (actual time=0.014..0.066 rows=307 loops=1)
+                                         Index Cond: ((out_date >= '2026-10-01'::date) AND (out_date <= '2026-10-31'::date))
+                                         Buffers: shared hit=7
+                                   ->  Hash  (cost=3.69..3.69 rows=169 width=12) (actual time=0.064..0.064 rows=169 loops=1)
+                                         Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                         Buffers: shared hit=2
+                                         ->  Seq Scan on tool_item i_1  (cost=0.00..3.69 rows=169 width=12) (actual time=0.006..0.028 rows=169 loops=1)
+                                               Buffers: shared hit=2
+                             ->  Hash  (cost=1.38..1.38 rows=38 width=45) (actual time=0.037..0.038 rows=38 loops=1)
+                                   Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                   Buffers: shared hit=1
+                                   ->  Seq Scan on tool_type t_1  (cost=0.00..1.38 rows=38 width=45) (actual time=0.016..0.022 rows=38 loops=1)
+                                         Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=44
+ Planning Time: 1.609 ms
+ Execution Time: 2.855 ms
+(63 rows)
+
+Q5. Which active employees are certified for every tool type a given job needs?
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=343.97..344.01 rows=15 width=79) (actual time=0.357..0.360 rows=5 loops=1)
+   Sort Key: e.last_name, e.first_name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=5
+   ->  Nested Loop Anti Join  (cost=2.14..343.68 rows=15 width=79) (actual time=0.196..0.315 rows=5 loops=1)
+         Join Filter: (NOT (hashed SubPlan 2))
+         Rows Removed by Join Filter: 30
+         Buffers: shared hit=5
+         ->  Seq Scan on employee e  (cost=0.00..1.60 rows=30 width=79) (actual time=0.011..0.023 rows=30 loops=1)
+               Filter: ((role = ANY ('{technician,supervisor}'::bpchar[])) AND (is_active = 'Y'::bpchar))
+               Rows Removed by Filter: 10
+               Buffers: shared hit=1
+         ->  Materialize  (cost=2.14..3.40 rows=3 width=4) (actual time=0.001..0.001 rows=2 loops=30)
+               Buffers: shared hit=2
+               ->  Hash Join  (cost=2.14..3.39 rows=3 width=4) (actual time=0.032..0.037 rows=4 loops=1)
+                     Hash Cond: (r.type_id = n.type_id)
+                     Buffers: shared hit=2
+                     ->  Seq Scan on tooltype_cert r  (cost=0.00..1.19 rows=19 width=8) (actual time=0.005..0.007 rows=19 loops=1)
+                           Buffers: shared hit=1
+                     ->  Hash  (cost=2.08..2.08 rows=5 width=4) (actual time=0.021..0.021 rows=5 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on job_tooltype n  (cost=0.00..2.08 rows=5 width=4) (actual time=0.013..0.014 rows=5 loops=1)
+                                 Filter: (job_id = 25)
+                                 Rows Removed by Filter: 81
+                                 Buffers: shared hit=1
+         SubPlan 2
+           ->  Hash Join  (cost=1.25..4.81 rows=64 width=8) (actual time=0.025..0.090 rows=126 loops=1)
+                 Hash Cond: (h.cert_id = z.cert_id)
+                 Join Filter: ((z.valid_days IS NULL) OR ('2026-11-18'::date < (h.earned_on + z.valid_days)))
+                 Rows Removed by Join Filter: 37
+                 Buffers: shared hit=2
+                 ->  Seq Scan on employee_cert h  (cost=0.00..3.04 rows=163 width=12) (actual time=0.007..0.029 rows=163 loops=1)
+                       Filter: (earned_on <= '2026-11-18'::date)
+                       Buffers: shared hit=1
+                 ->  Hash  (cost=1.11..1.11 rows=11 width=8) (actual time=0.013..0.013 rows=11 loops=1)
+                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                       Buffers: shared hit=1
+                       ->  Seq Scan on certification z  (cost=0.00..1.11 rows=11 width=8) (actual time=0.005..0.008 rows=11 loops=1)
+                             Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=134
+ Planning Time: 1.671 ms
+ Execution Time: 0.404 ms
+(44 rows)
+
+Q6. Which in-service tools has nobody borrowed in the last 180 days?
+                                                                           QUERY PLAN                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=91.12..91.14 rows=8 width=80) (actual time=0.883..0.886 rows=12 loops=1)
+   Sort Key: i.asset_tag
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=74
+   ->  Nested Loop  (cost=6.66..91.00 rows=8 width=80) (actual time=0.770..0.816 rows=12 loops=1)
+         Buffers: shared hit=74
+         ->  Nested Loop  (cost=6.52..89.13 rows=8 width=53) (actual time=0.753..0.776 rows=12 loops=1)
+               Buffers: shared hit=50
+               ->  Hash Right Anti Join  (cost=6.38..87.26 rows=8 width=16) (actual time=0.747..0.754 rows=12 loops=1)
+                     Hash Cond: (c.asset_tag = i.asset_tag)
+                     Buffers: shared hit=26
+                     ->  Index Scan using checkout_out_date_idx on checkout c  (cost=0.28..60.30 rows=1585 width=8) (actual time=0.014..0.286 rows=1578 loops=1)
+                           Index Cond: (out_date >= '2026-05-22'::date)
+                           Buffers: shared hit=24
+                     ->  Hash  (cost=4.11..4.11 rows=159 width=16) (actual time=0.104..0.105 rows=159 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                           Buffers: shared hit=2
+                           ->  Seq Scan on tool_item i  (cost=0.00..4.11 rows=159 width=16) (actual time=0.015..0.057 rows=159 loops=1)
+                                 Filter: (status = 'in_service'::bpchar)
+                                 Rows Removed by Filter: 10
+                                 Buffers: shared hit=2
+               ->  Index Scan using tool_type_pkey on tool_type t  (cost=0.14..0.23 rows=1 width=45) (actual time=0.001..0.001 rows=1 loops=12)
+                     Index Cond: (type_id = i.type_id)
+                     Buffers: shared hit=24
+         ->  Index Scan using location_pkey on location l  (cost=0.14..0.23 rows=1 width=35) (actual time=0.003..0.003 rows=1 loops=12)
+               Index Cond: (location_id = i.location_id)
+               Buffers: shared hit=24
+ Planning:
+   Buffers: shared hit=76
+ Planning Time: 1.640 ms
+ Execution Time: 0.927 ms
+(31 rows)
+
+Q7. Which tools are overdue for calibration or due within 30 days?
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=17.74..17.79 rows=20 width=65) (actual time=0.839..0.842 rows=10 loops=1)
+   Sort Key: ((max(m.service_date) + t.calibration_interval_days)) NULLS FIRST
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=7
+   ->  HashAggregate  (cost=16.27..17.31 rows=20 width=65) (actual time=0.819..0.830 rows=10 loops=1)
+         Group Key: i.asset_tag, t.name, t.calibration_interval_days
+         Filter: ((max(m.service_date) IS NULL) OR ((max(m.service_date) + t.calibration_interval_days) <= '2026-12-18'::date))
+         Batches: 1  Memory Usage: 24kB
+         Rows Removed by Filter: 35
+         Buffers: shared hit=7
+         ->  Hash Right Join  (cost=6.87..15.68 rows=59 width=57) (actual time=0.119..0.458 rows=103 loops=1)
+               Hash Cond: (m.asset_tag = i.asset_tag)
+               Buffers: shared hit=7
+               ->  Seq Scan on maintenance_record m  (cost=0.00..8.04 rows=106 width=12) (actual time=0.006..0.064 rows=107 loops=1)
+                     Filter: ((service_date <= '2026-11-18'::date) AND (kind = 'calibration'::bpchar) AND (passed = 'Y'::bpchar))
+                     Rows Removed by Filter: 124
+                     Buffers: shared hit=4
+               ->  Hash  (cost=6.13..6.13 rows=59 width=53) (actual time=0.109..0.110 rows=45 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                     Buffers: shared hit=3
+                     ->  Hash Join  (cost=1.55..6.13 rows=59 width=53) (actual time=0.069..0.099 rows=45 loops=1)
+                           Hash Cond: (i.type_id = t.type_id)
+                           Buffers: shared hit=3
+                           ->  Seq Scan on tool_item i  (cost=0.00..4.11 rows=161 width=12) (actual time=0.012..0.048 rows=161 loops=1)
+                                 Filter: (status <> 'retired'::bpchar)
+                                 Rows Removed by Filter: 8
+                                 Buffers: shared hit=2
+                           ->  Hash  (cost=1.38..1.38 rows=14 width=49) (actual time=0.022..0.022 rows=14 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on tool_type t  (cost=0.00..1.38 rows=14 width=49) (actual time=0.008..0.011 rows=14 loops=1)
+                                       Filter: (calibration_interval_days IS NOT NULL)
+                                       Rows Removed by Filter: 24
+                                       Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=80
+ Planning Time: 1.642 ms
+ Execution Time: 0.913 ms
+(38 rows)
+
+Q8. Which tool types can be issued right now, and how many of each?
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=44.24..44.33 rows=38 width=62) (actual time=0.888..0.889 rows=37 loops=1)
+   Sort Key: t.category, t.name
+   Sort Method: quicksort  Memory: 28kB
+   Buffers: shared hit=173
+   ->  HashAggregate  (cost=42.86..43.24 rows=38 width=62) (actual time=0.820..0.824 rows=37 loops=1)
+         Group Key: t.category, t.name
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=173
+         ->  Hash Join  (cost=8.42..42.03 rows=111 width=54) (actual time=0.405..0.722 rows=135 loops=1)
+               Hash Cond: (i.type_id = t.type_id)
+               Join Filter: ((t.calibration_interval_days IS NULL) OR (SubPlan 1))
+               Rows Removed by Join Filter: 7
+               Buffers: shared hit=173
+               ->  Hash Right Anti Join  (cost=6.56..14.88 rows=136 width=12) (actual time=0.140..0.159 rows=142 loops=1)
+                     Hash Cond: (c.asset_tag = i.asset_tag)
+                     Buffers: shared hit=4
+                     ->  Index Only Scan using checkout_open_idx on checkout c  (cost=0.14..8.39 rows=17 width=8) (actual time=0.041..0.044 rows=17 loops=1)
+                           Heap Fetches: 0
+                           Buffers: shared hit=2
+                     ->  Hash  (cost=4.54..4.54 rows=151 width=12) (actual time=0.088..0.088 rows=159 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                           Buffers: shared hit=2
+                           ->  Seq Scan on tool_item i  (cost=0.00..4.54 rows=151 width=12) (actual time=0.005..0.054 rows=159 loops=1)
+                                 Filter: ((condition <> 'damaged'::bpchar) AND (status = 'in_service'::bpchar))
+                                 Rows Removed by Filter: 10
+                                 Buffers: shared hit=2
+               ->  Hash  (cost=1.38..1.38 rows=38 width=62) (actual time=0.031..0.031 rows=38 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on tool_type t  (cost=0.00..1.38 rows=38 width=62) (actual time=0.009..0.016 rows=38 loops=1)
+                           Buffers: shared hit=1
+               SubPlan 1
+                 ->  Index Scan using maintenance_tag_kind_date_idx on maintenance_record m  (cost=0.27..8.30 rows=1 width=0) (actual time=0.011..0.011 rows=1 loops=42)
+                       Index Cond: ((asset_tag = i.asset_tag) AND (kind = 'calibration'::bpchar) AND (service_date <= '2026-11-18'::date))
+                       Filter: ((passed = 'Y'::bpchar) AND ('2026-11-18'::date <= (service_date + t.calibration_interval_days)))
+                       Rows Removed by Filter: 1
+                       Buffers: shared hit=168
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.785 ms
+ Execution Time: 0.941 ms
+(41 rows)
+
+A1. Issue / Return, rule 4: is this tool already out? (checkIssue)
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=8.17..9.74 rows=1 width=36) (actual time=0.027..0.028 rows=1 loops=1)
+   Hash Cond: (e.emp_id = c.borrower_id)
+   Buffers: shared hit=3
+   ->  Seq Scan on employee e  (cost=0.00..1.40 rows=40 width=66) (actual time=0.002..0.003 rows=40 loops=1)
+         Buffers: shared hit=1
+   ->  Hash  (cost=8.15..8.15 rows=1 width=8) (actual time=0.013..0.013 rows=1 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 9kB
+         Buffers: shared hit=2
+         ->  Index Scan using checkout_open_idx on checkout c  (cost=0.14..8.15 rows=1 width=8) (actual time=0.005..0.005 rows=1 loops=1)
+               Index Cond: (asset_tag = 'T-00054'::bpchar)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=2
+ Planning Time: 0.108 ms
+ Execution Time: 0.037 ms
+(15 rows)
+
+A2. Issue / Return, rule 10: when did this tool last pass calibration? (checkIssue)
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=8.30..8.31 rows=1 width=4) (actual time=0.006..0.006 rows=1 loops=1)
+   Buffers: shared hit=2
+   ->  Index Scan using maintenance_tag_kind_date_idx on maintenance_record  (cost=0.27..8.29 rows=1 width=4) (actual time=0.005..0.005 rows=0 loops=1)
+         Index Cond: ((asset_tag = 'T-00054'::bpchar) AND (kind = 'calibration'::bpchar) AND (service_date <= '2026-11-18'::date))
+         Filter: (passed = 'Y'::bpchar)
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.061 ms
+ Execution Time: 0.015 ms
+(10 rows)
+
+A3. My tools: one employee's checkouts (checkoutsFor)
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=56.56..56.81 rows=100 width=148) (actual time=0.250..0.256 rows=100 loops=1)
+   Buffers: shared hit=46
+   ->  Sort  (cost=56.56..56.90 rows=136 width=148) (actual time=0.249..0.252 rows=100 loops=1)
+         Sort Key: ((c.return_date IS NULL)) DESC, c.out_date DESC, c.checkout_id DESC
+         Sort Method: quicksort  Memory: 43kB
+         Buffers: shared hit=46
+         ->  Hash Left Join  (cost=14.58..51.74 rows=136 width=148) (actual time=0.084..0.155 rows=136 loops=1)
+               Hash Cond: (c.job_id = j.job_id)
+               Buffers: shared hit=38
+               ->  Hash Join  (cost=12.99..49.46 rows=136 width=78) (actual time=0.074..0.135 rows=136 loops=1)
+                     Hash Cond: (i.type_id = t.type_id)
+                     Buffers: shared hit=37
+                     ->  Hash Join  (cost=11.14..47.20 rows=136 width=41) (actual time=0.041..0.090 rows=136 loops=1)
+                           Hash Cond: (c.asset_tag = i.asset_tag)
+                           Buffers: shared hit=36
+                           ->  Bitmap Heap Scan on checkout c  (cost=5.33..41.03 rows=136 width=37) (actual time=0.015..0.044 rows=136 loops=1)
+                                 Recheck Cond: (borrower_id = 24)
+                                 Heap Blocks: exact=32
+                                 Buffers: shared hit=34
+                                 ->  Bitmap Index Scan on checkout_borrower_idx  (cost=0.00..5.30 rows=136 width=0) (actual time=0.010..0.010 rows=136 loops=1)
+                                       Index Cond: (borrower_id = 24)
+                                       Buffers: shared hit=2
+                           ->  Hash  (cost=3.69..3.69 rows=169 width=12) (actual time=0.024..0.024 rows=169 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                 Buffers: shared hit=2
+                                 ->  Seq Scan on tool_item i  (cost=0.00..3.69 rows=169 width=12) (actual time=0.002..0.011 rows=169 loops=1)
+                                       Buffers: shared hit=2
+                     ->  Hash  (cost=1.38..1.38 rows=38 width=45) (actual time=0.031..0.031 rows=38 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on tool_type t  (cost=0.00..1.38 rows=38 width=45) (actual time=0.003..0.005 rows=38 loops=1)
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=1.26..1.26 rows=26 width=45) (actual time=0.008..0.008 rows=26 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on job j  (cost=0.00..1.26 rows=26 width=45) (actual time=0.004..0.005 rows=26 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=67
+ Planning Time: 0.523 ms
+ Execution Time: 0.280 ms
+(41 rows)
+
+A4. Tool details: last 10 checkouts of one tool (toolDetails)
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2.63..22.88 rows=10 width=40) (actual time=0.124..0.135 rows=10 loops=1)
+   Buffers: shared hit=55
+   ->  Result  (cost=2.63..136.25 rows=66 width=40) (actual time=0.124..0.135 rows=10 loops=1)
+         Buffers: shared hit=55
+         ->  Incremental Sort  (cost=2.63..132.62 rows=66 width=83) (actual time=0.120..0.121 rows=10 loops=1)
+               Sort Key: c.out_date DESC, c.checkout_id DESC
+               Presorted Key: c.out_date
+               Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+               Buffers: shared hit=55
+               ->  Nested Loop  (cost=0.43..129.89 rows=66 width=83) (actual time=0.057..0.113 rows=11 loops=1)
+                     Buffers: shared hit=52
+                     ->  Index Scan Backward using checkout_out_date_idx on checkout c  (cost=0.28..118.08 rows=66 width=25) (actual time=0.052..0.099 rows=11 loops=1)
+                           Filter: (asset_tag = 'T-00054'::bpchar)
+                           Rows Removed by Filter: 800
+                           Buffers: shared hit=30
+                     ->  Memoize  (cost=0.15..0.35 rows=1 width=66) (actual time=0.001..0.001 rows=1 loops=11)
+                           Cache Key: c.borrower_id
+                           Cache Mode: logical
+                           Hits: 0  Misses: 11  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                           Buffers: shared hit=22
+                           ->  Index Scan using employee_pkey on employee e  (cost=0.14..0.34 rows=1 width=66) (actual time=0.001..0.001 rows=1 loops=11)
+                                 Index Cond: (emp_id = c.borrower_id)
+                                 Buffers: shared hit=22
+ Planning:
+   Buffers: shared hit=8
+ Planning Time: 0.095 ms
+ Execution Time: 0.148 ms
+(27 rows)
+
+A5. Find tools: search by name, with "can issue" for each tool (searchTools)
+                                                                                         QUERY PLAN                                                                                         
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=58.84..58.84 rows=1 width=186) (actual time=1.268..1.289 rows=19 loops=1)
+   Sort Key: i.asset_tag
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=149
+   ->  Nested Loop  (cost=2.00..58.83 rows=1 width=186) (actual time=0.081..1.261 rows=19 loops=1)
+         Buffers: shared hit=149
+         ->  Hash Join  (cost=1.85..5.99 rows=1 width=90) (actual time=0.053..0.848 rows=19 loops=1)
+               Hash Cond: (i.type_id = t.type_id)
+               Join Filter: (lower((((((i.asset_tag)::text || ' '::text) || (t.name)::text) || ' '::text) || (t.category)::text)) ~~ '%drill%'::text)
+               Rows Removed by Join Filter: 150
+               Buffers: shared hit=3
+               ->  Seq Scan on tool_item i  (cost=0.00..3.69 rows=169 width=36) (actual time=0.004..0.021 rows=169 loops=1)
+                     Buffers: shared hit=2
+               ->  Hash  (cost=1.38..1.38 rows=38 width=62) (actual time=0.009..0.010 rows=38 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on tool_type t  (cost=0.00..1.38 rows=38 width=62) (actual time=0.002..0.004 rows=38 loops=1)
+                           Buffers: shared hit=1
+         ->  Index Scan using location_pkey on location l  (cost=0.14..0.23 rows=1 width=35) (actual time=0.000..0.000 rows=1 loops=19)
+               Index Cond: (location_id = i.location_id)
+               Buffers: shared hit=38
+         SubPlan 1
+           ->  Hash Join  (cost=8.17..9.74 rows=1 width=32) (actual time=0.003..0.004 rows=0 loops=15)
+                 Hash Cond: (e.emp_id = c.borrower_id)
+                 Buffers: shared hit=22
+                 ->  Seq Scan on employee e  (cost=0.00..1.40 rows=40 width=66) (actual time=0.000..0.001 rows=30 loops=4)
+                       Buffers: shared hit=4
+                 ->  Hash  (cost=8.15..8.15 rows=1 width=4) (actual time=0.002..0.002 rows=0 loops=15)
+                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                       Buffers: shared hit=18
+                       ->  Index Scan using checkout_open_idx on checkout c  (cost=0.14..8.15 rows=1 width=4) (actual time=0.001..0.002 rows=0 loops=15)
+                             Index Cond: (asset_tag = i.asset_tag)
+                             Buffers: shared hit=18
+         SubPlan 3
+           ->  Result  (cost=8.30..8.31 rows=1 width=4) (never executed)
+                 InitPlan 2 (returns $2)
+                   ->  Limit  (cost=0.27..8.30 rows=1 width=4) (never executed)
+                         ->  Index Scan Backward using maintenance_tag_kind_date_idx on maintenance_record m  (cost=0.27..8.30 rows=1 width=4) (never executed)
+                               Index Cond: ((asset_tag = i.asset_tag) AND (kind = 'calibration'::bpchar) AND (service_date IS NOT NULL) AND (service_date <= '2026-11-18'::date))
+                               Filter: (passed = 'Y'::bpchar)
+         SubPlan 5
+           ->  Result  (cost=8.30..8.31 rows=1 width=4) (never executed)
+                 InitPlan 4 (returns $4)
+                   ->  Limit  (cost=0.27..8.30 rows=1 width=4) (never executed)
+                         ->  Index Scan Backward using maintenance_tag_kind_date_idx on maintenance_record m_1  (cost=0.27..8.30 rows=1 width=4) (never executed)
+                               Index Cond: ((asset_tag = i.asset_tag) AND (kind = 'calibration'::bpchar) AND (service_date IS NOT NULL) AND (service_date <= '2026-11-18'::date))
+                               Filter: (passed = 'Y'::bpchar)
+         SubPlan 6
+           ->  Hash Join  (cost=8.17..9.74 rows=1 width=32) (actual time=0.002..0.003 rows=0 loops=19)
+                 Hash Cond: (e_1.emp_id = c_1.borrower_id)
+                 Buffers: shared hit=26
+                 ->  Seq Scan on employee e_1  (cost=0.00..1.40 rows=40 width=66) (actual time=0.000..0.001 rows=30 loops=4)
+                       Buffers: shared hit=4
+                 ->  Hash  (cost=8.15..8.15 rows=1 width=4) (actual time=0.001..0.002 rows=0 loops=19)
+                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                       Buffers: shared hit=22
+                       ->  Index Scan using checkout_open_idx on checkout c_1  (cost=0.14..8.15 rows=1 width=4) (actual time=0.001..0.002 rows=0 loops=19)
+                             Index Cond: (asset_tag = i.asset_tag)
+                             Buffers: shared hit=22
+         SubPlan 7
+           ->  Index Scan using checkout_open_idx on checkout c_2  (cost=0.14..8.15 rows=1 width=4) (actual time=0.009..0.009 rows=0 loops=19)
+                 Index Cond: (asset_tag = i.asset_tag)
+                 Buffers: shared hit=22
+         SubPlan 9
+           ->  Result  (cost=8.30..8.31 rows=1 width=4) (actual time=0.003..0.003 rows=1 loops=19)
+                 Buffers: shared hit=38
+                 InitPlan 8 (returns $8)
+                   ->  Limit  (cost=0.27..8.30 rows=1 width=4) (actual time=0.003..0.003 rows=0 loops=19)
+                         Buffers: shared hit=38
+                         ->  Index Scan Backward using maintenance_tag_kind_date_idx on maintenance_record m_2  (cost=0.27..8.30 rows=1 width=4) (actual time=0.003..0.003 rows=0 loops=19)
+                               Index Cond: ((asset_tag = i.asset_tag) AND (kind = 'calibration'::bpchar) AND (service_date IS NOT NULL) AND (service_date <= '2026-11-18'::date))
+                               Filter: (passed = 'Y'::bpchar)
+                               Buffers: shared hit=38
+ Planning:
+   Buffers: shared hit=93
+ Planning Time: 0.449 ms
+ Execution Time: 1.364 ms
+(77 rows)
+
+A6. Employees tab: every employee with tools out and current certifications (employeeList)
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=887.04..887.14 rows=40 width=175) (actual time=2.630..2.635 rows=40 loops=1)
+   Sort Key: e.last_name, e.first_name
+   Sort Method: quicksort  Memory: 32kB
+   Buffers: shared hit=209
+   ->  Seq Scan on employee e  (cost=0.00..885.98 rows=40 width=175) (actual time=0.059..2.476 rows=40 loops=1)
+         Buffers: shared hit=209
+         SubPlan 1
+           ->  Aggregate  (cost=17.44..17.45 rows=1 width=8) (actual time=0.014..0.014 rows=1 loops=40)
+                 Buffers: shared hit=131
+                 ->  Bitmap Heap Scan on checkout c  (cost=13.43..17.44 rows=1 width=0) (actual time=0.011..0.011 rows=0 loops=40)
+                       Recheck Cond: ((borrower_id = e.emp_id) AND (return_date IS NULL))
+                       Heap Blocks: exact=15
+                       Buffers: shared hit=131
+                       ->  BitmapAnd  (cost=13.43..13.43 rows=1 width=0) (actual time=0.010..0.010 rows=0 loops=40)
+                             Buffers: shared hit=116
+                             ->  Bitmap Index Scan on checkout_borrower_idx  (cost=0.00..4.96 rows=90 width=0) (actual time=0.007..0.007 rows=81 loops=40)
+                                   Index Cond: (borrower_id = e.emp_id)
+                                   Buffers: shared hit=80
+                             ->  Bitmap Index Scan on checkout_open_idx  (cost=0.00..8.22 rows=17 width=0) (actual time=0.002..0.002 rows=17 loops=36)
+                                   Buffers: shared hit=36
+         SubPlan 2
+           ->  Aggregate  (cost=4.65..4.66 rows=1 width=8) (actual time=0.046..0.046 rows=1 loops=40)
+                 Buffers: shared hit=77
+                 ->  Hash Join  (cost=3.51..4.65 rows=2 width=0) (actual time=0.041..0.043 rows=3 loops=40)
+                       Hash Cond: (z.cert_id = h.cert_id)
+                       Join Filter: ((z.valid_days IS NULL) OR ('2026-11-18'::date < (h.earned_on + z.valid_days)))
+                       Rows Removed by Join Filter: 1
+                       Buffers: shared hit=77
+                       ->  Seq Scan on certification z  (cost=0.00..1.11 rows=11 width=8) (actual time=0.001..0.001 rows=11 loops=37)
+                             Buffers: shared hit=37
+                       ->  Hash  (cost=3.44..3.44 rows=5 width=8) (actual time=0.038..0.038 rows=4 loops=40)
+                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                             Buffers: shared hit=40
+                             ->  Seq Scan on employee_cert h  (cost=0.00..3.44 rows=5 width=8) (actual time=0.017..0.031 rows=4 loops=40)
+                                   Filter: ((earned_on <= '2026-11-18'::date) AND (emp_id = e.emp_id))
+                                   Rows Removed by Filter: 159
+                                   Buffers: shared hit=40
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.391 ms
+ Execution Time: 2.693 ms
+(41 rows)
+
+A7. Jobs tab: every job with its people, tool needs and checkouts (jobList)
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=234.57..234.64 rows=26 width=88) (actual time=0.860..0.863 rows=26 loops=1)
+   Sort Key: j.start_date DESC, j.job_id DESC
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=106
+   ->  Seq Scan on job j  (cost=0.00..233.96 rows=26 width=88) (actual time=0.071..0.840 rows=26 loops=1)
+         Buffers: shared hit=106
+         SubPlan 1
+           ->  Aggregate  (cost=2.30..2.31 rows=1 width=8) (actual time=0.014..0.014 rows=1 loops=26)
+                 Buffers: shared hit=26
+                 ->  Seq Scan on job_assignment a  (cost=0.00..2.29 rows=4 width=0) (actual time=0.005..0.010 rows=4 loops=26)
+                       Filter: (job_id = j.job_id)
+                       Rows Removed by Filter: 99
+                       Buffers: shared hit=26
+         SubPlan 2
+           ->  Aggregate  (cost=2.08..2.09 rows=1 width=8) (actual time=0.011..0.011 rows=1 loops=26)
+                 Buffers: shared hit=26
+                 ->  Seq Scan on job_tooltype n  (cost=0.00..2.08 rows=3 width=0) (actual time=0.004..0.008 rows=3 loops=26)
+                       Filter: (job_id = j.job_id)
+                       Rows Removed by Filter: 83
+                       Buffers: shared hit=26
+         SubPlan 3
+           ->  Aggregate  (cost=4.54..4.55 rows=1 width=8) (actual time=0.004..0.004 rows=1 loops=26)
+                 Buffers: shared hit=53
+                 ->  Index Only Scan using checkout_job_idx on checkout c  (cost=0.28..4.51 rows=13 width=0) (actual time=0.002..0.003 rows=11 loops=26)
+                       Index Cond: (job_id = j.job_id)
+                       Heap Fetches: 0
+                       Buffers: shared hit=53
+ Planning:
+   Buffers: shared hit=46
+ Planning Time: 0.622 ms
+ Execution Time: 0.909 ms
+(31 rows)
+

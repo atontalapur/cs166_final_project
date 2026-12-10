@@ -6,18 +6,18 @@ Q1. Who has which tools out right now, and for how long?
  Castillo                       | Sofia                          | T-00054   | Cordless Drill 20V                       | 2026-10-27 |       22
  Farouk                         | Jamal                          | T-00029   | Socket Set 3/8 in Drive                  | 2026-11-12 |        6
  Lopez                          | Carlos                         | T-00004   | Claw Hammer 16 oz                        | 2026-11-16 |        2
- Young                          | Hannah                         | T-00153   | Full-Body Harness                        | 2026-11-17 |        1
- Walsh                          | Samuel                         | T-00015   | Screwdriver Set 10-pc                    | 2026-11-17 |        1
- Chen                           | Ethan                          | T-00077   | Angle Grinder 4-1/2 in                   | 2026-11-17 |        1
  Duarte                         | Fatima                         | T-00080   | Angle Grinder 4-1/2 in                   | 2026-11-17 |        1
+ Young                          | Hannah                         | T-00153   | Full-Body Harness                        | 2026-11-17 |        1
+ Chen                           | Ethan                          | T-00077   | Angle Grinder 4-1/2 in                   | 2026-11-17 |        1
+ Walsh                          | Samuel                         | T-00015   | Screwdriver Set 10-pc                    | 2026-11-17 |        1
  Lopez                          | Carlos                         | T-00032   | Socket Set 3/8 in Drive                  | 2026-11-17 |        1
- Duarte                         | Priya                          | T-00122   | Digital Multimeter CAT III               | 2026-11-18 |        0
- Hayes                          | Mei                            | T-00060   | Hammer Drill                             | 2026-11-18 |        0
- Duarte                         | Fatima                         | T-00123   | Digital Multimeter CAT III               | 2026-11-18 |        0
- Okafor                         | Chloe                          | T-00134   | Wire Stripper / Crimper                  | 2026-11-18 |        0
  Zamora                         | Tessa                          | T-00119   | Pressure Gauge 0-300 psi                 | 2026-11-18 |        0
+ Hayes                          | Mei                            | T-00060   | Hammer Drill                             | 2026-11-18 |        0
  Okafor                         | Chloe                          | T-00038   | Pipe Wrench 18 in                        | 2026-11-18 |        0
+ Okafor                         | Chloe                          | T-00134   | Wire Stripper / Crimper                  | 2026-11-18 |        0
+ Duarte                         | Fatima                         | T-00123   | Digital Multimeter CAT III               | 2026-11-18 |        0
  Evans                          | Mei                            | T-00039   | Bolt Cutter 24 in                        | 2026-11-18 |        0
+ Duarte                         | Priya                          | T-00122   | Digital Multimeter CAT III               | 2026-11-18 |        0
  Evans                          | Mei                            | T-00040   | Bolt Cutter 24 in                        | 2026-11-18 |        0
  Iyer                           | Amara                          | T-00053   | Cordless Drill 20V                       | 2026-11-18 |        0
 (17 rows)
@@ -28,9 +28,9 @@ Q2. Which checkouts are overdue?
         3029 | T-00054   | Cordless Drill 20V                       | Castillo                       | Sofia                          | 951-555-2460 | 2026-10-30 |        19
         3175 | T-00029   | Socket Set 3/8 in Drive                  | Farouk                         | Jamal                          | 951-555-1074 | 2026-11-12 |         6
         3205 | T-00004   | Claw Hammer 16 oz                        | Lopez                          | Carlos                         | 951-555-6724 | 2026-11-16 |         2
-        3216 | T-00015   | Screwdriver Set 10-pc                    | Walsh                          | Samuel                         | 951-555-3331 | 2026-11-17 |         1
-        3213 | T-00077   | Angle Grinder 4-1/2 in                   | Chen                           | Ethan                          | 951-555-4247 | 2026-11-17 |         1
         3211 | T-00153   | Full-Body Harness                        | Young                          | Hannah                         | 951-555-1026 | 2026-11-17 |         1
+        3213 | T-00077   | Angle Grinder 4-1/2 in                   | Chen                           | Ethan                          | 951-555-4247 | 2026-11-17 |         1
+        3216 | T-00015   | Screwdriver Set 10-pc                    | Walsh                          | Samuel                         | 951-555-3331 | 2026-11-17 |         1
 (6 rows)
 
 Q3. How many checkouts did each employee make in the last 90 days?
