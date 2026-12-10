@@ -160,6 +160,16 @@ public class RuleTests {
         expectOk("add tool", () -> s.createTool(newTag, 13, 1, 1, "NEW-0001", TODAY, 49.99, "new", TODAY));
         check("new tool is in service and found by search", "in_service".equals(first(s.searchTools(newTag, false, TODAY), 4)));
 
+        // ---- Deletes the foreign keys refuse ----
+        expectReject("FK: tool with history cannot be deleted", "can't be deleted", () -> s.deleteTool("T-00001"));
+        expectReject("delete unknown tool", "No tool", () -> s.deleteTool("T-99999"));
+        expectOk("delete tool with no history", () -> s.deleteTool(newTag));
+        check("deleted tool is gone", s.searchTools(newTag, false, TODAY).rows.isEmpty());
+        expectReject("FK: job with checkouts cannot be deleted", "can't be deleted", () -> s.deleteJob(26));
+        expectOk("delete job with no checkouts", () -> s.deleteJob(job[0]));
+        check("its assignments and tool needs went with it (ON DELETE CASCADE)",
+            s.jobAssignments(job[0]).rows.isEmpty() && s.jobNeeds(job[0]).rows.isEmpty());
+
         // ---- Business rule checks still return 0 rows (subset of Phase 1 C-checks) ----
         String[][] checks = {
             {"C01 one open checkout per tool", "SELECT asset_tag FROM checkout WHERE return_date IS NULL GROUP BY asset_tag HAVING COUNT(*) > 1"},

@@ -189,8 +189,16 @@ public class ToolCribApp {
         p.add(new JScrollPane(results), BorderLayout.CENTER);
         if (is("supervisor")) {
             JButton newTool = new JButton("New tool...");
+            JButton deleteTool = new JButton("Delete tool");
             newTool.addActionListener(e -> newToolDialog(search, run));
-            p.add(buttons(details, byType, newTool), BorderLayout.SOUTH);
+            deleteTool.addActionListener(e -> {
+                String tag = selected(results, 0);
+                if (tag == null) { message("Select a tool first."); return; }
+                if (JOptionPane.showConfirmDialog(frame, "Delete " + tag + "? This cannot be undone.", "Delete tool",
+                        JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) return;
+                act(() -> { crib.deleteTool(tag); status.setText("Deleted " + tag + "."); run.run(); });
+            });
+            p.add(buttons(details, byType, newTool, deleteTool), BorderLayout.SOUTH);
         } else {
             p.add(buttons(details, byType), BorderLayout.SOUTH);
         }
@@ -415,8 +423,16 @@ public class ToolCribApp {
         JButton unassign = new JButton("Remove person");
         JButton addNeed = new JButton("Add / change tool need...");
         JButton removeNeed = new JButton("Remove tool need");
+        JButton deleteJob = new JButton("Delete job");
 
         newJob.addActionListener(e -> newJobDialog(loadJobs));
+        deleteJob.addActionListener(e -> {
+            Integer j = selectedInt(jobs, 0);
+            if (j == null) { message("Select a job first."); return; }
+            if (JOptionPane.showConfirmDialog(frame, "Delete job " + j + "? Its assigned people and tool needs are removed too.",
+                    "Delete job", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) return;
+            act(() -> { crib.deleteJob(j); status.setText("Deleted job " + j + "."); loadJobs.run(); });
+        });
         setStatus.addActionListener(e -> {
             Integer j = selectedInt(jobs, 0);
             if (j == null) { message("Select a job first."); return; }
@@ -466,7 +482,7 @@ public class ToolCribApp {
 
         JPanel left = new JPanel(new BorderLayout(4, 4));
         left.add(new JScrollPane(jobs), BorderLayout.CENTER);
-        left.add(buttons(newJob, setStatus, certified), BorderLayout.SOUTH);
+        left.add(buttons(newJob, setStatus, certified, deleteJob), BorderLayout.SOUTH);
 
         JPanel peoplePanel = new JPanel(new BorderLayout(4, 4));
         peoplePanel.add(new JScrollPane(people), BorderLayout.CENTER);

@@ -143,6 +143,24 @@ public class CribService implements AutoCloseable {
         return ((Number) r[0]).intValue();
     }
 
+    /**
+     * Runs a DELETE inside a transaction and returns true. If a foreign key still points at the
+     * row, PostgreSQL refuses the delete (SQLState 23503, foreign_key_violation); this rolls back
+     * to a savepoint so the transaction stays usable, and returns false.
+     */
+    private boolean deleteUnlessReferenced(String sql, Object... params) throws SQLException {
+        Savepoint sp = db.setSavepoint();
+        try {
+            update(sql, params);
+            db.releaseSavepoint(sp);
+            return true;
+        } catch (SQLException e) {
+            if (!"23503".equals(e.getSQLState())) throw e;
+            db.rollback(sp);
+            return false;
+        }
+    }
+
     private static void require(boolean ok, String message) throws RuleException {
         if (!ok) throw new RuleException(message);
     }
@@ -587,6 +605,24 @@ public class CribService implements AutoCloseable {
         });
     }
 
+    /**
+     * Deletes a tool entered by mistake. checkout and maintenance_record reference tool_item with
+     * no ON DELETE action, so PostgreSQL itself refuses to delete a tool with any history. Such a
+     * tool is retired instead, and rule 8 keeps it retired.
+     */
+    public void deleteTool(String assetTag) throws SQLException, RuleException {
+        String tag = assetTag.trim().toUpperCase();
+        transaction(() -> {
+            require(exists("SELECT 1 FROM tool_item WHERE asset_tag = ?", tag), "No tool has asset tag " + tag + ".");
+            if (!deleteUnlessReferenced("DELETE FROM tool_item WHERE asset_tag = ?", tag)) {
+                Object[] n = one("SELECT (SELECT COUNT(*) FROM checkout WHERE asset_tag = ?), " +
+                                 "(SELECT COUNT(*) FROM maintenance_record WHERE asset_tag = ?)", tag, tag);
+                throw new RuleException(tag + " can't be deleted: " + n[0] + " checkout(s) and " + n[1] +
+                    " maintenance record(s) still refer to it.\nTo take it out of use, have maintenance set its status to retired.");
+            }
+            return null;
+        });
+    }
 
     /** Tools in repair, damaged, or due for calibration: the maintenance work list. */
     public Table maintenanceQueue(LocalDate today) throws SQLException {
@@ -708,6 +744,23 @@ public class CribService implements AutoCloseable {
     public void setJobStatus(int jobId, String status) throws SQLException, RuleException {
         checkAllowed("Status", status, JOB_STATUSES);
         update("UPDATE job SET status = ? WHERE job_id = ?", status, jobId);
+    }
+
+    /**
+     * Deletes a job. Its assignments and tool needs go with it (ON DELETE CASCADE). checkout
+     * references job with no ON DELETE action, so PostgreSQL refuses if any checkout is charged
+     * to the job. Such a job is cancelled or completed instead.
+     */
+    public void deleteJob(int jobId) throws SQLException, RuleException {
+        transaction(() -> {
+            require(exists("SELECT 1 FROM job WHERE job_id = ?", jobId), "Job " + jobId + " not found.");
+            if (!deleteUnlessReferenced("DELETE FROM job WHERE job_id = ?", jobId)) {
+                Object[] n = one("SELECT COUNT(*) FROM checkout WHERE job_id = ?", jobId);
+                throw new RuleException("Job " + jobId + " can't be deleted: " + n[0] +
+                    " checkout(s) are charged to it.\nSet its status to cancelled or completed instead.");
+            }
+            return null;
+        });
     }
 
     // ------------------------------------------------------------------
