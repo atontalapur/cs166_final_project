@@ -21,6 +21,7 @@ public class CribService implements AutoCloseable {
     public static final String[] ROLES = {"attendant", "technician", "supervisor", "maintenance"};
     public static final String[] CONDITIONS = {"new", "good", "worn", "damaged"};
     public static final String[] RETURN_CONDITIONS = {"good", "worn", "damaged"};
+    public static final String[] NEW_TOOL_CONDITIONS = {"new", "good", "worn"};
     public static final String[] TOOL_STATUSES = {"in_service", "in_repair", "retired"};
     public static final String[] JOB_STATUSES = {"planned", "active", "completed", "cancelled"};
     public static final String[] MAINT_KINDS = {"repair", "inspection", "calibration"};
@@ -195,6 +196,15 @@ public class CribService implements AutoCloseable {
 
     public List<Option> certifications() throws SQLException {
         return options("SELECT cert_id, TRIM(name) FROM certification ORDER BY name");
+    }
+
+    public List<Option> locations() throws SQLException {
+        return options("SELECT location_id, TRIM(area) || ' ' || TRIM(shelf) || '-' || TRIM(bin) " +
+                       "FROM location ORDER BY area, shelf, bin");
+    }
+
+    public List<Option> suppliers() throws SQLException {
+        return options("SELECT supplier_id, TRIM(name) FROM supplier ORDER BY name");
     }
 
     /** Rule 5: only jobs that are not cancelled, open on that date, and that the borrower is assigned to. */
@@ -531,6 +541,53 @@ public class CribService implements AutoCloseable {
         });
     }
 
+    /** Suggests the next free asset tag: one more than the highest T-nnnnn in use. */
+    public String nextAssetTag() throws SQLException {
+        Object[] r = one("SELECT COALESCE(MAX(SUBSTR(asset_tag, 3)::int), 0) + 1 FROM tool_item WHERE asset_tag ~ '^T-[0-9]{5}$'");
+        return String.format("T-%05d", ((Number) r[0]).intValue());
+    }
+
+    /**
+     * Adds a tool to the crib, in service. asset_tag is the primary key and (type_id, serial_no)
+     * is UNIQUE, so both are checked first to give a clear message instead of a database error.
+     */
+    public void createTool(String assetTag, int typeId, int locationId, Integer supplierId, String serialNo,
+                           LocalDate purchaseDate, Double purchaseCost, String condition, LocalDate today)
+            throws SQLException, RuleException {
+        String tag = assetTag == null ? "" : assetTag.trim().toUpperCase();
+        String serial = emptyToNull(serialNo);
+        require(tag.matches("T-\\d{5}"), "The asset tag must be T- followed by 5 digits, like T-00170.");
+        checkLength("Serial no", serial, 12);
+        require(purchaseDate == null || !purchaseDate.isAfter(today),
+            "The purchase date cannot be after today (" + today + ").");
+        require(purchaseCost == null || purchaseCost >= 0, "Cost cannot be negative.");
+        checkAllowed("Condition of a new tool", condition, NEW_TOOL_CONDITIONS);
+        transaction(() -> {
+            require(!exists("SELECT 1 FROM tool_item WHERE asset_tag = ?", tag), "Asset tag " + tag + " is already used.");
+            require(exists("SELECT 1 FROM tool_type WHERE type_id = ?", typeId), "Tool type " + typeId + " not found.");
+            require(exists("SELECT 1 FROM location WHERE location_id = ?", locationId), "Location " + locationId + " not found.");
+            require(supplierId == null || exists("SELECT 1 FROM supplier WHERE supplier_id = ?", supplierId),
+                "Supplier " + supplierId + " not found.");
+            require(serial == null || !exists("SELECT 1 FROM tool_item WHERE type_id = ? AND serial_no = ?", typeId, serial),
+                "Another tool of this type already has serial number " + serial + ".");
+            try (PreparedStatement ps = db.prepareStatement(
+                    "INSERT INTO tool_item (asset_tag, type_id, location_id, supplier_id, serial_no, " +
+                    "purchase_date, purchase_cost, condition, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'in_service')")) {
+                ps.setString(1, tag);
+                ps.setInt(2, typeId);
+                ps.setInt(3, locationId);
+                if (supplierId == null) ps.setNull(4, Types.INTEGER); else ps.setInt(4, supplierId);
+                ps.setString(5, serial);
+                if (purchaseDate == null) ps.setNull(6, Types.DATE); else ps.setDate(6, Date.valueOf(purchaseDate));
+                if (purchaseCost == null) ps.setNull(7, Types.REAL); else ps.setFloat(7, purchaseCost.floatValue());
+                ps.setString(8, condition);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+
     /** Tools in repair, damaged, or due for calibration: the maintenance work list. */
     public Table maintenanceQueue(LocalDate today) throws SQLException {
         return table(new String[]{"Asset tag", "Tool", "Condition", "Status", "Reason", "Due"},
@@ -687,6 +744,30 @@ public class CribService implements AutoCloseable {
             }
             update("UPDATE employee SET is_active = ? WHERE emp_id = ?", active ? "Y" : "N", empId);
             return null;
+        });
+    }
+
+    /** Adds an active employee. email is UNIQUE, so it is checked first (ignoring case) for a clear message. */
+    public int createEmployee(String firstName, String lastName, String role, String email, String phone,
+                              LocalDate hireDate, LocalDate today) throws SQLException, RuleException {
+        String first = emptyToNull(firstName), last = emptyToNull(lastName), ph = emptyToNull(phone);
+        String mail = emptyToNull(email) == null ? null : email.trim().toLowerCase();
+        require(first != null && last != null, "Enter a first and last name.");
+        checkLength("First name", first, 30);
+        checkLength("Last name", last, 30);
+        checkAllowed("Role", role, ROLES);
+        require(mail != null && mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+            "Enter a valid email address, like name@toolcrib.example.com.");
+        checkLength("Email", mail, 60);
+        checkLength("Phone", ph, 12);
+        require(hireDate != null && !hireDate.isAfter(today), "The hire date cannot be after today (" + today + ").");
+        return transaction(() -> {
+            require(!exists("SELECT 1 FROM employee WHERE LOWER(TRIM(email)) = ?", mail),
+                "An employee with email " + mail + " already exists.");
+            int id = nextId("employee", "emp_id");
+            update("INSERT INTO employee (emp_id, first_name, last_name, role, email, phone, hire_date, is_active) " +
+                   "VALUES (?, ?, ?, ?, ?, ?, ?, 'Y')", id, first, last, role, mail, ph, hireDate);
+            return id;
         });
     }
 

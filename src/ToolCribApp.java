@@ -187,9 +187,60 @@ public class ToolCribApp {
 
         p.add(top, BorderLayout.NORTH);
         p.add(new JScrollPane(results), BorderLayout.CENTER);
-        p.add(buttons(details, byType), BorderLayout.SOUTH);
+        if (is("supervisor")) {
+            JButton newTool = new JButton("New tool...");
+            newTool.addActionListener(e -> newToolDialog(search, run));
+            p.add(buttons(details, byType, newTool), BorderLayout.SOUTH);
+        } else {
+            p.add(buttons(details, byType), BorderLayout.SOUTH);
+        }
         run.run();
         return p;
+    }
+
+    /** New tool form (supervisor). The asset tag starts as the next free one; the tool goes in service. */
+    private void newToolDialog(JTextField search, Runnable after) {
+        try {
+            JTextField tag = new JTextField(crib.nextAssetTag());
+            JComboBox<CribService.Option> type = new JComboBox<>(crib.toolTypes().toArray(new CribService.Option[0]));
+            JComboBox<CribService.Option> location = new JComboBox<>(crib.locations().toArray(new CribService.Option[0]));
+            JComboBox<Object> supplier = new JComboBox<>();
+            supplier.addItem("(none)");
+            for (CribService.Option o : crib.suppliers()) supplier.addItem(o);
+            JTextField serial = new JTextField();
+            JTextField bought = new JTextField(today.toString());
+            JTextField cost = new JTextField();
+            JComboBox<String> condition = new JComboBox<>(CribService.NEW_TOOL_CONDITIONS);
+            JPanel f = new JPanel(new GridLayout(0, 2, 6, 6));
+            f.add(new JLabel("Asset tag (T- and 5 digits):")); f.add(tag);
+            f.add(new JLabel("Tool type:")); f.add(type);
+            f.add(new JLabel("Location:")); f.add(location);
+            f.add(new JLabel("Supplier:")); f.add(supplier);
+            f.add(new JLabel("Serial no (optional, max 12):")); f.add(serial);
+            f.add(new JLabel("Purchase date (optional):")); f.add(bought);
+            f.add(new JLabel("Purchase cost $ (optional):")); f.add(cost);
+            f.add(new JLabel("Condition:")); f.add(condition);
+            if (JOptionPane.showConfirmDialog(frame, f, "New tool", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE)
+                    != JOptionPane.OK_OPTION) return;
+            LocalDate d = null;
+            if (!bought.getText().trim().isEmpty()) { d = date(bought, "Purchase date"); if (d == null) return; }
+            Double c = null;
+            if (!cost.getText().trim().isEmpty()) {
+                try { c = Double.parseDouble(cost.getText().trim()); }
+                catch (NumberFormatException ex) { message("Enter the cost as a number, e.g. 25.00"); return; }
+            }
+            LocalDate purchased = d;
+            Double price = c;
+            String newTag = tag.getText().trim().toUpperCase();
+            act(() -> {
+                crib.createTool(newTag, ((CribService.Option) type.getSelectedItem()).id,
+                    ((CribService.Option) location.getSelectedItem()).id, optionId(supplier),
+                    serial.getText(), purchased, price, (String) condition.getSelectedItem(), today);
+                status.setText("Added " + newTag + ".");
+                search.setText(newTag);
+                after.run();
+            });
+        } catch (SQLException ex) { sqlError(ex); }
     }
 
     // ------------------------------------------------------------------
@@ -264,7 +315,7 @@ public class ToolCribApp {
             LocalDate d = date(due, "Due date");
             if (b == null || d == null || tag.getText().trim().isEmpty()) { message("Enter an asset tag, borrower and due date."); return; }
             try {
-                String why = crib.whyCannotIssue(me.id, tag.getText(), b.id, jobId(job), today, d);
+                String why = crib.whyCannotIssue(me.id, tag.getText(), b.id, optionId(job), today, d);
                 verdict.setForeground(why == null ? new Color(0, 120, 0) : new Color(170, 0, 0));
                 verdict.setText(why == null ? "OK to issue." : "<html>" + why.replace("\n", "<br>") + "</html>");
             } catch (SQLException ex) { sqlError(ex); }
@@ -281,7 +332,7 @@ public class ToolCribApp {
             LocalDate d = date(due, "Due date");
             if (b == null || d == null || tag.getText().trim().isEmpty()) { message("Enter an asset tag, borrower and due date."); return; }
             act(() -> {
-                int id = crib.issueTool(me.id, tag.getText(), b.id, jobId(job), today, d);
+                int id = crib.issueTool(me.id, tag.getText(), b.id, optionId(job), today, d);
                 verdict.setForeground(new Color(0, 120, 0));
                 verdict.setText("Issued as checkout #" + id + ".");
                 status.setText("Checkout #" + id + ": " + tag.getText().trim().toUpperCase() + " issued to " + b.label + ", due " + d);
@@ -331,8 +382,9 @@ public class ToolCribApp {
         return p;
     }
 
-    private static Integer jobId(JComboBox<Object> job) {
-        Object o = job.getSelectedItem();
+    /** The id of the chosen Option, or null when a placeholder like "(no job)" is chosen. */
+    private static Integer optionId(JComboBox<Object> box) {
+        Object o = box.getSelectedItem();
         return o instanceof CribService.Option ? ((CribService.Option) o).id : null;
     }
 
@@ -480,9 +532,11 @@ public class ToolCribApp {
         people.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) loadCerts.run(); });
         load.run();
 
+        JButton newEmployee = new JButton("New employee...");
         JButton toggle = new JButton("Make active / inactive");
         JButton addCert = new JButton("Record certification...");
         JButton history = new JButton("Checkouts");
+        newEmployee.addActionListener(e -> newEmployeeDialog(people, load));
         toggle.addActionListener(e -> {
             Integer id = selectedInt(people, 0);
             if (id == null) { message("Select an employee first."); return; }
@@ -515,12 +569,40 @@ public class ToolCribApp {
 
         JPanel top = new JPanel(new BorderLayout(4, 4));
         top.add(new JScrollPane(people), BorderLayout.CENTER);
-        top.add(buttons(toggle, addCert, history), BorderLayout.SOUTH);
+        top.add(buttons(newEmployee, toggle, addCert, history), BorderLayout.SOUTH);
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, titled("Employees", top),
             titled("Certifications of the selected employee", new JScrollPane(certs)));
         split.setResizeWeight(0.65);
         p.add(split, BorderLayout.CENTER);
         return p;
+    }
+
+    /** New employee form (supervisor). The employee starts active, with no certifications. */
+    private void newEmployeeDialog(JTable people, Runnable after) {
+        JTextField first = new JTextField(20);
+        JTextField last = new JTextField(20);
+        JComboBox<String> role = new JComboBox<>(CribService.ROLES);
+        JTextField email = new JTextField(30);
+        JTextField phone = new JTextField(12);
+        JTextField hired = new JTextField(today.toString());
+        JPanel f = new JPanel(new GridLayout(0, 2, 6, 6));
+        f.add(new JLabel("First name (max 30):")); f.add(first);
+        f.add(new JLabel("Last name (max 30):")); f.add(last);
+        f.add(new JLabel("Role:")); f.add(role);
+        f.add(new JLabel("Email (must be unique):")); f.add(email);
+        f.add(new JLabel("Phone (optional, max 12):")); f.add(phone);
+        f.add(new JLabel("Hire date:")); f.add(hired);
+        if (JOptionPane.showConfirmDialog(frame, f, "New employee", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE)
+                != JOptionPane.OK_OPTION) return;
+        LocalDate d = date(hired, "Hire date");
+        if (d == null) return;
+        act(() -> {
+            int id = crib.createEmployee(first.getText(), last.getText(), (String) role.getSelectedItem(),
+                                         email.getText(), phone.getText(), d, today);
+            status.setText("Added employee " + id + ". Record their certifications before they borrow tools.");
+            after.run();
+            select(people, 0, id);
+        });
     }
 
     // ------------------------------------------------------------------

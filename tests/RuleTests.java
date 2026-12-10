@@ -135,6 +135,31 @@ public class RuleTests {
         expectReject("older certification date rejected", "later date", () -> s.recordCertification(14, 5, TODAY.minusDays(30), TODAY));
         check("emp 14 can now take an angle grinder", s.whyCannotIssue(attendant, "T-00078", 14, null, TODAY, due) == null);
 
+        // ---- New employees (email is UNIQUE) ----
+        final int[] emp = new int[1];
+        expectReject("employee needs a name", "first and last name", () -> s.createEmployee(" ", "Lee", "technician", "jlee@toolcrib.example.com", null, TODAY, TODAY));
+        expectReject("employee email format", "valid email", () -> s.createEmployee("Jo", "Lee", "technician", "jlee.example.com", null, TODAY, TODAY));
+        expectReject("employee role from the list", "must be one of", () -> s.createEmployee("Jo", "Lee", "boss", "jlee@toolcrib.example.com", null, TODAY, TODAY));
+        expectReject("employee hired after today", "hire date", () -> s.createEmployee("Jo", "Lee", "technician", "jlee@toolcrib.example.com", null, TODAY.plusDays(1), TODAY));
+        expectReject("duplicate email (any case)", "already", () -> s.createEmployee("Jo", "Lee", "technician", "OOrtiz@toolcrib.example.com", null, TODAY, TODAY));
+        expectOk("add employee", () -> emp[0] = s.createEmployee("Jo", "Lee", "technician", "jlee@toolcrib.example.com", "951-555-0199", TODAY, TODAY));
+        check("new employee is 41 and active", emp[0] == 41 && s.activeEmployees().stream().anyMatch(o -> o.id == 41));
+
+        // ---- New tools (asset tag is the key; serial is UNIQUE within a type) ----
+        String newTag = s.nextAssetTag();
+        check("next asset tag is T-00170", "T-00170".equals(newTag));
+        Object[] t001 = s.table(null, "SELECT type_id, serial_no FROM tool_item WHERE asset_tag = 'T-00001'").rows.get(0);
+        int t001Type = ((Number) t001[0]).intValue();
+        String t001Serial = (String) t001[1];
+        expectReject("asset tag format", "5 digits", () -> s.createTool("X-1", 13, 1, null, null, null, null, "new", TODAY));
+        expectReject("duplicate asset tag", "already used", () -> s.createTool("T-00001", 13, 1, null, null, null, null, "new", TODAY));
+        expectReject("duplicate serial within a type", "serial", () -> s.createTool(newTag, t001Type, 1, null, t001Serial, null, null, "new", TODAY));
+        expectReject("unknown tool type", "not found", () -> s.createTool(newTag, 999, 1, null, null, null, null, "new", TODAY));
+        expectReject("negative purchase cost", "negative", () -> s.createTool(newTag, 13, 1, null, null, TODAY, -1.0, "new", TODAY));
+        expectReject("new tool cannot be damaged", "must be one of", () -> s.createTool(newTag, 13, 1, null, null, null, null, "damaged", TODAY));
+        expectOk("add tool", () -> s.createTool(newTag, 13, 1, 1, "NEW-0001", TODAY, 49.99, "new", TODAY));
+        check("new tool is in service and found by search", "in_service".equals(first(s.searchTools(newTag, false, TODAY), 4)));
+
         // ---- Business rule checks still return 0 rows (subset of Phase 1 C-checks) ----
         String[][] checks = {
             {"C01 one open checkout per tool", "SELECT asset_tag FROM checkout WHERE return_date IS NULL GROUP BY asset_tag HAVING COUNT(*) > 1"},
