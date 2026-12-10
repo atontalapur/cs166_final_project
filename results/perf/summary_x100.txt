@@ -1,0 +1,44 @@
+Tool Crib query times, without and with sql/indexes.sql
+Data: 100 copies of the sample data. Median of 3 runs of EXPLAIN ANALYZE (execution time, ms).
+Parameters: today 2026-11-18, Q4 October 2026, Q5 job 25, A1/A2/A4 tool T-00054, A3 employee 24, A5 search 'drill'.
+PostgreSQL 16.16 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+
+     table_name     |  rows  
+--------------------+--------
+ checkout           | 323200
+ maintenance_record |  23100
+ tool_item          |  16900
+ employee           |   4000
+ employee_cert      |  16300
+ job_assignment     |  10300
+ job                |   2600
+(7 rows)
+
+          index_name           |     table_name     |  size   
+-------------------------------+--------------------+---------
+ checkout_borrower_idx         | checkout           | 2320 kB
+ checkout_job_idx              | checkout           | 2264 kB
+ checkout_open_idx             | checkout           | 56 kB
+ checkout_out_date_idx         | checkout           | 2320 kB
+ checkout_tag_idx              | checkout           | 7128 kB
+ job_assignment_job_idx        | job_assignment     | 152 kB
+ maintenance_tag_kind_date_idx | maintenance_record | 1136 kB
+(7 rows)
+
+
+     Query                                                                   Before (ms)   After (ms)   Speedup   New indexes in the plan
+Q1   Who has which tools out right now, and for how long?                          41.33         4.66      8.9x   checkout_open_idx
+Q2   Which checkouts are overdue?                                                  14.89         3.44      4.3x   checkout_open_idx
+Q3   How many checkouts did each employee make in the last 90 days?                19.85        23.52      0.8x   checkout_out_date_idx
+Q4   What are the 10 most borrowed tool types in a given month? (ties at 10        48.62        27.14      1.8x   checkout_out_date_idx
+Q5   Which active employees are certified for every tool type a given job n         5.18         5.27      1.0x   none (same plan)
+Q6   Which in-service tools has nobody borrowed in the last 180 days?              35.76        27.83      1.3x   checkout_out_date_idx
+Q7   Which tools are overdue for calibration or due within 30 days?                 9.74         9.10      1.1x   none (same plan)
+Q8   Which tool types can be issued right now, and how many of each?             4264.77        26.24    162.5x   checkout_open_idx maintenance_tag_kind_date_idx
+A1   Issue / Return, rule 4: is this tool already out? (checkIssue)                16.54         0.03    661.7x   checkout_open_idx
+A2   Issue / Return, rule 10: when did this tool last pass calibration? (ch         1.59         0.01    132.8x   maintenance_tag_kind_date_idx
+A3   My tools: one employee's checkouts (checkoutsFor)                             10.39         0.95     11.0x   checkout_borrower_idx
+A4   Tool details: last 10 checkouts of one tool (toolDetails)                      9.04         0.12     77.9x   checkout_tag_idx
+A5   Find tools: search by name, with "can issue" for each tool (searchTool    116363.54        36.07   3225.9x   checkout_open_idx maintenance_tag_kind_date_idx
+A6   Employees tab: every employee with tools out and current certification     83413.52        50.91   1638.3x   checkout_borrower_idx
+A7   Jobs tab: every job with its people, tool needs and checkouts (jobList     43200.50         9.91   4357.1x   job_assignment_job_idx checkout_job_idx

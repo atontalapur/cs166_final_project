@@ -14,7 +14,9 @@ A Java Swing + JDBC app for the Phase 1 tool crib database. It enforces business
 |   |-- data.sql              4,172 sample rows (from Phase 1, unchanged)
 |   |-- indexes.sql           7 secondary indexes, each with the queries it serves
 |   |-- queries.sql           Q1-Q8, with today / month / job as psql variables
-|   `-- rule_checks.sql       checks C01-C20; every row should say PASS
+|   |-- rule_checks.sql       checks C01-C20; every row should say PASS
+|   |-- perf_scale.sql        repeats the sample data 100 times in a scratch database, for the performance test
+|   `-- perf_app_queries.sql  A1-A7: lookups the app's screens run, timed along with Q1-Q8
 |-- scripts/
 |   |-- setup_db.sh / .bat    create or reset the database, load it, add the indexes, run the checks
 |   |-- build.sh / .bat       compile into out/
@@ -22,10 +24,12 @@ A Java Swing + JDBC app for the Phase 1 tool crib database. It enforces business
 |   |-- run_queries.sh        run Q1-Q8 in psql
 |   |-- run_checks.sh         run C01-C20 in psql
 |   |-- run_tests.sh          run the 75 automated tests on a scratch copy of the database
-|   `-- export_results.sh     regenerate everything in results/
+|   |-- run_perf.sh           time Q1-Q8 and A1-A7 with EXPLAIN ANALYZE, without and with the indexes
+|   `-- export_results.sh     regenerate everything in results/ except perf/
 |-- tests/RuleTests.java      the automated tests
 |-- lib/postgresql-42.7.2.jar the PostgreSQL JDBC driver (no download needed)
 `-- results/                  query results as CSV, plus text output of the queries, checks and tests
+    `-- perf/                 timing summaries and EXPLAIN ANALYZE plans, at 1x and 100x the sample data
 ```
 
 ## Quick start
