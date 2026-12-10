@@ -12,10 +12,11 @@ A Java Swing + JDBC app for the Phase 1 tool crib database. It enforces business
 |-- sql/
 |   |-- schema.sql            the 13 tables (from Phase 1, unchanged)
 |   |-- data.sql              4,172 sample rows (from Phase 1, unchanged)
+|   |-- indexes.sql           7 secondary indexes, each with the queries it serves
 |   |-- queries.sql           Q1-Q8, with today / month / job as psql variables
 |   `-- rule_checks.sql       checks C01-C20; every row should say PASS
 |-- scripts/
-|   |-- setup_db.sh / .bat    create or reset the database, load it, run the checks
+|   |-- setup_db.sh / .bat    create or reset the database, load it, add the indexes, run the checks
 |   |-- build.sh / .bat       compile into out/
 |   |-- run.sh / .bat         build if needed and start the app
 |   |-- run_queries.sh        run Q1-Q8 in psql
