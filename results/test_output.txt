@@ -64,6 +64,29 @@ ok    deactivate and reactivate an employee with nothing out
 ok    record new certification
 ok    older certification date rejected  -> This employee already earned it on 2026-11-18. Only a later date can replace it.
 ok    emp 14 can now take an angle grinder
+ok    employee needs a name  -> Enter a first and last name.
+ok    employee email format  -> Enter a valid email address, like name@toolcrib.example.com.
+ok    employee role from the list  -> Role must be one of attendant, technician, supervisor, maintenance.
+ok    employee hired after today  -> The hire date cannot be after today (2026-11-18).
+ok    duplicate email (any case)  -> An employee with email oortiz@toolcrib.example.com already exists.
+ok    add employee
+ok    new employee is 41 and active
+ok    next asset tag is T-00170
+ok    asset tag format  -> The asset tag must be T- followed by 5 digits, like T-00170.
+ok    duplicate asset tag  -> Asset tag T-00001 is already used.
+ok    duplicate serial within a type  -> Another tool of this type already has serial number HA469236.
+ok    unknown tool type  -> Tool type 999 not found.
+ok    negative purchase cost  -> Cost cannot be negative.
+ok    new tool cannot be damaged  -> Condition of a new tool must be one of new, good, worn.
+ok    add tool
+ok    new tool is in service and found by search
+ok    FK: tool with history cannot be deleted  -> T-00001 can't be deleted: 20 checkout(s) and 1 maintenance record(s) still refer to it. To take it out of use, have maintenance set its status to retired.
+ok    delete unknown tool  -> No tool has asset tag T-99999.
+ok    delete tool with no history
+ok    deleted tool is gone
+ok    FK: job with checkouts cannot be deleted  -> Job 26 can't be deleted: 5 checkout(s) are charged to it. Set its status to cancelled or completed instead.
+ok    delete job with no checkouts
+ok    its assignments and tool needs went with it (ON DELETE CASCADE)
 ok    C01 one open checkout per tool (0 rows)
 ok    C02 open checkouts are in service (0 rows)
 ok    C07 nobody issued to themselves (0 rows)
@@ -102,4 +125,4 @@ MAINTENANCE HISTORY
 
 ok    other lists run
 
-75 passed, 0 failed
+98 passed, 0 failed
