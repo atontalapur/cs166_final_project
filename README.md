@@ -27,6 +27,9 @@ A Java Swing + JDBC app for the Phase 1 tool crib database. It enforces business
 |   |-- run_perf.sh           time Q1-Q8 and A1-A7 with EXPLAIN ANALYZE, without and with the indexes
 |   `-- export_results.sh     regenerate everything in results/ except perf/
 |-- tests/RuleTests.java      the automated tests
+|-- docs/
+|   |-- report.md             the final report
+|   `-- er_diagram.pdf / .png the ER diagram
 |-- lib/postgresql-42.7.2.jar the PostgreSQL JDBC driver (no download needed)
 `-- results/                  query results as CSV, plus text output of the queries, checks and tests
     `-- perf/                 timing summaries and EXPLAIN ANALYZE plans, at 1x and 100x the sample data
